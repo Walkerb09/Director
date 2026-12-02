@@ -439,7 +439,7 @@ class EditPrompt(Base):
         deliver_take(self.s, q, 'Duo01_take.mp4'); self.s.sync()
         self.assertEqual(self.s.state()['shots'][1]['takes'][0]['take'], 2, 'the edited wording is what was generated')
         with self.assertRaisesRegex(sv.StudioError, 'CLEAN_CHAIN_REFUSED'): self.s.edit_prompt(1, 1, 'use the last frame of shot 1 as the start')
-        with self.assertRaisesRegex(sv.StudioError, 'PROMPT_OVER_6800'): self.s.edit_prompt(1, 1, 'x' * 6801)
+        with self.assertRaisesRegex(sv.StudioError, f'PROMPT_OVER_{sv.MAX_PROMPT}'): self.s.edit_prompt(1, 1, 'x' * (sv.MAX_PROMPT + 1))   # V0.9.109 6950
         self.assertTrue(self.s.edit_prompt(1, 1, 'Maya waves at Grandpa. ' + 'x' * 6400), 'V0.9.31: up to 6800 now')
 
 class RetryAfterFailure(Base):
@@ -2566,7 +2566,9 @@ class LongerDirections(Base):
     def test_limits(self):
         import director_intent_v0739 as di
         self.assertEqual((di.TEXT_MAX, di.NOTE_MAX), (3500, 2800))
-        with self.assertRaisesRegex(sv.StudioError, 'over 3500 characters'): self.s.plan('Maya waves. ' * 320, mode='next')
+        p = self.s.plan('Maya waves. ' * 320, mode='next')        # ✂ V0.9.91: over 3500 is shortened and said, not refused
+        self.assertLessEqual(len(p['prompt']), sv.MAX_PROMPT)
+        self.assertTrue(any(a.startswith('✂ Your direction was more than one') for a in p['assumptions']), p['assumptions'])
 
 
 class ActingAndSampling(Base):
@@ -3264,4 +3266,4 @@ class FilmShotIsAlwaysAShot(Base):
         self.assertIsNone(r['stopped'], r['stopped']); self.assertEqual(r['plans'][0]['action'], 'PLANNED')
         self.assertNotIn('Loosen', r['plans'][0]['understood_as'] or '')
         p = self.s.plan('Maya waits by the door; let it breathe before the cut, then she smiles.', people=['Maya'])
-        self.assertEqual(p['action'], 'NOT_A_SHOT', 'outside a film, the same words are still an editing note')
+        self.assertEqual(p['action'], 'PLANNED', 'V0.9.108: a direction that mentions the cut is a shot, not an editing note')

@@ -68,7 +68,7 @@ def trim_direction(text, target):
         cut.insert(0, out[at:].strip()); out = out[:at].rstrip(' ,;') + '.'
     return out, ' '.join(cut).strip()
 
-MAX_PROMPT = 6800     # V0.9.31 (was 6000): H3 takes 7000 characters; 200 stay free for continuity refreshed just before sending
+MAX_PROMPT = 6950     # V0.9.109 (was 6800; V0.9.31 6000): H3 takes 7000. Refreshing continuity just before sending fits itself to 7000, so 200 kept free only refused shots H3 would take
 DEFAULT_STEPS = 25    # V0.9.35 (template 20): more sampling steps help motion quality (Comfy H3 notes); Settings can change it
 
 def _fresh_rewrite_module():
@@ -1360,25 +1360,87 @@ class Studio:
     def plan(self, text, *a, **kw):
         """✂ V0.9.91 a direction too long for one shot is shortened from its end (said on the plan card) and planned, instead of
         stopping on DIRECTION_TOO_LONG / DIRECTION_TOO_LONG_FOR_ONE_SHOT. See _plan_once for everything else."""
-        self._trimmed = ''
+        self._trimmed = ''; self._on_short = []
         try:
-            for _ in range(6):
+            for _ in range(7):
                 try: return self._plan_once(text, *a, **kw)
                 except PromptTooLong as e:
                     over = e.size - MAX_PROMPT
+                    # 📍 V0.9.109 the Director's own words go first: "on" details are cut to their first part
+                    # ("the director's chair, legs uncrossed, …" -> "the director's chair") before your direction is touched
+                    pos = kw.get('positions')
+                    if isinstance(pos, dict) and not self._on_short and any(',' in str(r.get('on') or '') for m in ('start', 'end') for r in pos.get(m) or []):
+                        kw = {**kw, 'positions': {**pos, **{m: [{**r, **({'on': str(r['on']).split(',')[0].strip()} if ',' in str(r.get('on') or '') else {})}
+                                                               for r in pos.get(m) or []] for m in ('start', 'end') if pos.get(m)}}}
+                        self._on_short = [r['who'] for m in ('start', 'end') for r in pos.get(m) or [] if ',' in str(r.get('on') or '')]
+                        continue
                     text2, cut = trim_direction(text, max(150, len(text) - over - 120)) if len(text or '') >= 200 else (text, '')
                     if not cut:                         # ✂ V0.9.96 your words are already short: it's the shot's settings that fill it
-                        raise StudioError(f'SHOT_SETTINGS_TOO_LONG_FOR_ONE_SHOT: the prompt would be {e.size} characters (H3 takes 7000) even with your '
-                                          'direction shortened. What fills it is this shot\'s setup: 📍 start AND end positions, the opening and end '
-                                          'pictures, the 🎭 movement clip, and every person\'s references. Turn one of them off (the end positions '
-                                          'are usually the biggest), or split the moment into two shots.')
+                        raise StudioError(f'SHOT_SETTINGS_TOO_LONG_FOR_ONE_SHOT: the prompt would be {e.size} characters and the Director sends at most '
+                                          f'{MAX_PROMPT} (H3 takes 7000), even with your direction and the 📍 "on" details shortened. What fills it is '
+                                          'this shot\'s setup: 📍 start AND end positions, the opening and end pictures, the 🎭 movement clip, and every '
+                                          'person\'s references. Turn one of them off (the end positions are usually the biggest), or split the moment into two shots. '
+                                          '🔎 The prompt it built and what fills it are shown below this message.')
                     text = text2
                     self._trimmed = (cut + ' ' + self._trimmed).strip()
             raise StudioError('DIRECTION_TOO_LONG_FOR_ONE_SHOT: use "Plan as a scene" to spread it over several shots')
-        finally: self._trimmed = ''
+        finally: self._trimmed = ''; self._on_short = []
+
+    # -- 🔎 V0.9.110 a refused (too long) prompt: kept, with what fills it, so the page can show it ------------------------------
+    PART_LABELS = (('direction', 'your direction'), ('positions', '📍 positions (start / end / who comes in)'),
+                   ('references', 'references and the people in them'), ('place', 'the place'),
+                   ('continuity', 'continuity from the shots before'), ('notes', 'your review notes (lessons)'),
+                   ('sound', 'sound and dialogue'), ('look', 'the look, camera and rules'))
+
+    @staticmethod
+    def prompt_parts(prompt, text='', positions=None, continuity='', lessons=None, pronoun=None):
+        """About how many characters each part of an H3 prompt takes: [[label, characters], ...], biggest first."""
+        import studio_positions_v0945 as pm
+        rest = prompt; got = {}
+        def take(key, s):
+            nonlocal rest
+            s = (s or '').strip()
+            if len(s) >= 12 and s in rest: got[key] = got.get(key, 0) + len(s); rest = rest.replace(s, '', 1)
+        if positions:
+            try:
+                for s in pm.for_h3(pm.clean(positions, [r['who'] for m in ('start', 'end') for r in positions.get(m) or []] +
+                                            [e['who'] for e in positions.get('enters') or []]), pronoun=pronoun or (lambda n: 'they')):
+                    for sent in re.split(r'(?<=[.!?])\s+', s or ''): take('positions', sent)
+            except Exception: pass
+        for sent in re.findall(r'(?:At the start|By the end|From left to right|They are |[A-Z][a-z]+ (?:is|stands|sits) (?:partly|just|a little))[^.]*\.', rest): take('positions', sent)
+        take('continuity', continuity)
+        for k in ('avoid', 'keep'):
+            for n in (lessons or {}).get(k) or []: take('notes', n)
+        for m in re.findall(r'(?:Lessons from takes|Unlike earlier takes|What the filmmaker liked)[^:]*:\s*', rest): take('notes', m)
+        take('direction', re.sub(r'\s+', ' ', text or ''))
+        m = re.search(r'Action:\s*(.*?)(?=\s(?:By the end|Natural framing|The camera|Physically plausible|No cuts)|$)', rest, re.S)
+        if m and 'direction' not in got: take('direction', m.group(1))
+        for pat, key in ((r'Reference images, in order:.*?(?=Location:|People in this shot:|$)', 'references'),
+                         (r'People in this shot:.*?(?=Only |At the start|Action:|$)', 'references'),
+                         (r'(?:Every person appears|Person reference images|The reference video clips)[^.]*\.(?:[^.]*\.)?', 'references'),
+                         (r'Location:.*?(?=People in this shot:|Every person|$)', 'place'),
+                         (r'AUDIO:.*$', 'sound')):
+            for s in re.findall(pat, rest, re.S): take(key, s)
+        got['look'] = len(rest.strip())
+        lab = dict(Studio.PART_LABELS)
+        return sorted(([lab[k], n] for k, n in got.items() if n), key=lambda x: -x[1])
+
+    def _keep_refused(self, prompt, text, positions, continuity, lessons, shot):
+        try:
+            parts = self.prompt_parts(prompt, text, positions, continuity, lessons)
+            data = {'at': int(time.time()), 'shot': shot, 'size': len(prompt), 'limit': MAX_PROMPT, 'parts': parts, 'prompt': prompt}
+            tmp = self.root / 'last_refused.json.tmp'; tmp.write_text(json.dumps(data, ensure_ascii=False)); os.replace(tmp, self.root / 'last_refused.json')
+        except Exception: pass
+
+    def last_refused(self):
+        """🔎 The newest prompt that was too long to plan (from the last 10 minutes), with what fills it, or None."""
+        try: d = json.loads((self.root / 'last_refused.json').read_text())
+        except (OSError, ValueError): return None
+        return d if time.time() - d.get('at', 0) < 600 else None
 
     def _plan_once(self, text, *, mode='auto', location=None, background=None, target_shot=None, _settings=None, _seed=None, _extra=None, extend=None, people=None, emotions=None,
-             start_frame=None, end_frame=None, pose=None, duration=None, positions=None, hide_faces=None, reveal=None, compose_start=False):
+             start_frame=None, end_frame=None, pose=None, duration=None, positions=None, hide_faces=None, reveal=None, compose_start=False,
+             new_words=False):
         """duration (V0.9.36): seconds this shot runs in the movie (🎬 film plans), unless the text says its own.
         mode: auto | next | revise | retake. pose (V0.9.21): {'source': id from pose_sources(), 'strength', 'start'} to move
         like one of YOUR videos; None keeps the previous take's movement on a revise / retake; 'none' removes it. background: None (auto: keep the previous shot's choice) |
@@ -1448,6 +1510,10 @@ class Studio:
         used = set(st['shots']) | set(st.get('memory', {}))
         shot = (max(used) + 1 if used else 1) if mode == 'next' else last['shot']
         base_spec = {} if mode == 'next' else dict(prev_plan['spec'])
+        if new_words and base_spec:                  # ✎ V0.9.110 the shot re-planned from NEW wording (an edited film shot, ✎ Edit): the
+            for k in ('actions', 'dialogue', 'emotion', 'intensity', 'emotions', 'prop', 'react', 'avoid'):   # take is built from
+                base_spec.pop(k, None)               # those words only. A retake used to ADD them to the old take's action, lines and
+                                                     # emotion: the scene went in twice, contradicting itself, and ran over the limit
         spec = merge(base_spec, d)
         if duration is not None and not d.get('duration'):
             spec['duration'] = max(1.0, min(10.0, float(duration)))
@@ -1843,9 +1909,13 @@ class Studio:
             prompt, dropped = self._fit_prompt(st, spec, loc, bg, prompt, MAX_PROMPT)
             if dropped: d['assumptions'] = list(d['assumptions']) + [f"✂ To fit H3's limit, this prompt leaves out {dropped}. Your direction, positions and references are all in."]
         if len(prompt) > MAX_PROMPT:
+            self._keep_refused(prompt, text, positions, continuity, lessons, shot)          # 🔎 V0.9.110 what it built, for the page
             raise PromptTooLong(f'DIRECTION_TOO_LONG_FOR_ONE_SHOT: with your references this prompt would be {len(prompt)} characters and the Director sends at most {MAX_PROMPT} (H3 takes 7000). '
                                 'Shorten the direction (📍 positions add their own words, about 600-800 characters for each of start and end), '
                                 'or use "Plan as a scene" to spread it over several shots', len(prompt))
+        if getattr(self, '_on_short', None):               # 📍 V0.9.109 said on the card
+            d['assumptions'] = list(d['assumptions']) + [f"✂ To fit H3's limit, the 📍 \"on\" details of {', '.join(dict.fromkeys(self._on_short))} were cut to their "
+                                                         "first part (what they sit or lean on). Your direction is all in."]
         if getattr(self, '_trimmed', ''):                  # ✂ V0.9.91 said on the card: what of your direction this shot leaves out
             t = self._trimmed
             d['assumptions'] = list(d['assumptions']) + [f"✂ Your direction was more than one ~5 s shot can show (with the positions and references), so this shot "
@@ -3276,7 +3346,7 @@ class Studio:
                 ap = (film['shots'][s['n'] - 1] if s['n'] - 1 < len(film['shots']) else {}).get('action_photo')
                 if ap and (ap not in st['action_photos'] or st['action_photos'][ap].get('removed')): ap = None   # 📷 one of YOUR original stills only
                 try:
-                    p = self.plan(text, mode='retake' if again else 'next', target_shot=again, people=s['people'] or None, background=locs.get(s['place']) if s['place'] else None,
+                    p = self.plan(text, mode='retake' if again else 'next', target_shot=again, new_words=bool(again), people=s['people'] or None, background=locs.get(s['place']) if s['place'] else None,
                                   duration=s['seconds'], pose='none', start_frame=sf, positions=s.get('positions'), hide_faces=s.get('hide_face') or [],
                                   compose_start=bool(film.get('compose_start') and not sf and ((s.get('positions') or {}).get('start'))
                                                      and not (prev and (s.get('join') or 'cut') == 'carry' and st['settings'].get('carry_frame', True))),   # 🧩 V0.9.55; 🔗 V0.9.61 a carry-on shot's frame is built when the shot before is back

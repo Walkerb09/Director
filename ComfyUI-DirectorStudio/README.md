@@ -57,6 +57,32 @@ Then restart ComfyUI. The banner at the top of `/director` checks everything: th
   - In words: "replace Grandpa with Lucia", "Lucia instead of Maya", "without Grandpa". Earlier direction is rewritten for the new cast.
   - Everything is undoable, and earlier shots keep what they used.
 
+## New in V0.9.110
+
+- 🔎 **A plan refused for being too long now shows why.** Under the error you get the prompt the Director built and about how many
+  characters each part takes, biggest first: your direction, 📍 positions, references and the people in them, the place, continuity
+  from the shots before, your review notes, sound, and the fixed look, camera and rules. Open "The full prompt it built" to read or
+  copy it. It works for a single shot and for a film shot that stops, and stays until you close it or plan again.
+- ✎ **An edited shot carries the scene once.** A film shot whose text you changed, or a shot you ✎ Edit, was planned as a
+  retake that ADDED your new words to the old take: the old action, its spoken line (still sung as dialogue) and its emotion
+  stayed in, the scene went to H3 twice and contradicted itself, and the extra ~1200 characters could stop it as too long. The
+  new take is now built from your new words only (the shot keeps its place in the movie, framing, length, people, 📍 positions,
+  start picture and place). Small retakes ("she smiles a little more", 🎲 another take) still add to the shot as before.
+- 📍 An "on" detail that starts with a describing word ("pressed against the chair's right side", "crouched by the door") is
+  kept as you typed it; it used to become "stands on pressed against…".
+
+## New in V0.9.109
+
+✂ **Shots just over the line plan instead of stopping.** A re-planned shot could stop on SHOT_SETTINGS_TOO_LONG_FOR_ONE_SHOT
+at 6829 characters although H3 takes 7000: the Director planned to 6800, keeping 200 free for continuity added just
+before sending, but sending already fits itself into 7000. Now:
+- the Director plans up to **6950** characters;
+- before giving up it cuts its OWN 📍 "on" details to their first part ("the director's chair, legs uncrossed, both feet flat
+  on the floor" → "the director's chair"), says so on the plan card, and keeps your direction whole;
+- if it still doesn't fit, the message gives the real limit and what fills it.
+
+Tip: 🎲 *Another take* on a shot's card sends the shot's newest plan again with a new seed; nothing is re-planned.
+
 ## New in V0.9.108
 
 ✂ **A shot's words are never read as an edit of the movie.** A direction like "She pulls him tighter into the hug… After 10

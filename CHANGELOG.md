@@ -2,6 +2,32 @@
 
 Newest first. (The same notes are in ComfyUI-DirectorStudio/README.md.)
 
+## New in V0.9.110
+
+- 🔎 **A plan refused for being too long now shows why.** Under the error you get the prompt the Director built and about how many
+  characters each part takes, biggest first: your direction, 📍 positions, references and the people in them, the place, continuity
+  from the shots before, your review notes, sound, and the fixed look, camera and rules. Open "The full prompt it built" to read or
+  copy it. It works for a single shot and for a film shot that stops, and stays until you close it or plan again.
+- ✎ **An edited shot carries the scene once.** A film shot whose text you changed, or a shot you ✎ Edit, was planned as a
+  retake that ADDED your new words to the old take: the old action, its spoken line (still sung as dialogue) and its emotion
+  stayed in, the scene went to H3 twice and contradicted itself, and the extra ~1200 characters could stop it as too long. The
+  new take is now built from your new words only (the shot keeps its place in the movie, framing, length, people, 📍 positions,
+  start picture and place). Small retakes ("she smiles a little more", 🎲 another take) still add to the shot as before.
+- 📍 An "on" detail that starts with a describing word ("pressed against the chair's right side", "crouched by the door") is
+  kept as you typed it; it used to become "stands on pressed against…".
+
+## New in V0.9.109
+
+✂ **Shots just over the line plan instead of stopping.** A re-planned shot could stop on SHOT_SETTINGS_TOO_LONG_FOR_ONE_SHOT
+at 6829 characters although H3 takes 7000: the Director planned to 6800, keeping 200 free for continuity added just
+before sending, but sending already fits itself into 7000. Now:
+- the Director plans up to **6950** characters;
+- before giving up it cuts its OWN 📍 "on" details to their first part ("the director's chair, legs uncrossed, both feet flat
+  on the floor" → "the director's chair"), says so on the plan card, and keeps your direction whole;
+- if it still doesn't fit, the message gives the real limit and what fills it.
+
+Tip: 🎲 *Another take* on a shot's card sends the shot's newest plan again with a new seed; nothing is re-planned.
+
 ## New in V0.9.108
 
 ✂ **A shot's words are never read as an edit of the movie.** A direction like "She pulls him tighter into the hug… After 10
@@ -1149,9 +1175,6 @@ A run-through of the whole Director, plus:
   have permission" (the same problem photos had before V0.9.5). The voice box now keeps the file and the tick until it's
   sent.
 
-## Planned (not built yet)
-- Later: learning how you direct; preview a single cut, frame-step keys, render a section.
-
 ## New in V0.9.8
 - **🎨 Look check across cuts.** Each take card says how the take begins next to how the shot before it ends in the
   movie: brighter or darker (in %), warmer or cooler, greener or more magenta, flatter or more contrasty. It's measured
@@ -1389,81 +1412,3 @@ A run-through of the whole Director, plus:
 - **Nothing waits.** Measuring new takes, rendering, backups and exports run in the background; the page polls and updates itself. Before this, a busy moment could hold a click long enough for the Vast/HTTP proxy to time out (504); this was found and fixed in the browser test.
 - **Export edit.** A zip with the takes plus an EDL, Premiere/Resolve XML and Final Cut XML. Cuts are frame-exact, J/L cuts become separate audio edits, and it relinks from the `media/` folder.
 
-## It remembers the film, and it never loses a take
-
-- **Story so far.** Every new shot is written with the whole film so far in mind: your direction for every earlier shot you kept, your notes, and what was measured at the end of the previous shot (who was in frame, left/right positions). It's passed to H3 **as words only**, never as a frame, and shown under **📖 Story so far**. It lives in the project ledger, so it survives restarts and new sessions.
-- **Recovery.** A take is only read once ComfyUI has finished writing it. When something goes wrong it is retried on every refresh and announced once:
-  - a failed measurement;
-  - a lost measurement file;
-  - a Qwen job that couldn't be queued;
-  - a missing workflow file;
-  - a take file that went missing and came back.
-
-  Generations you sent are listed until they arrive, including after a restart.
-- **Import hallway project.** Use the button in the header, which shows when `/workspace/DirectorProjects/hallway_interview_v1` exists. It brings in Presenter, Grandpa and the Hallway from the hash-checked originals, Shots 1–2 and any later takes, and the active F36 cut. Anything whose video is missing is remembered as story only. Your old project isn't changed.
-
-## The editor (every clip says why)
-
-**Seven measured factors per candidate cut:**
-- Cut at pauses, not mid-sound.
-- Skip H3's still "settling" start.
-- Smooth visual match.
-- How much of the start to skip.
-- **Avoid cutting during camera moves** (optical flow).
-- **Cut on action**: motion direction continues across the cut (optical flow).
-- **No jarring jump in motion energy** (optical flow).
-
-**Rules it always follows:**
-- Takes with hidden cuts contribute only their clean part.
-- The outgoing shot's tail is never trimmed just for being quiet.
-- Same-framing cuts get a jump-cut warning.
-
-**It learns from every shot:**
-- **Cut timing:** each time you nudge one of its cuts, it adjusts how much each factor counts (bounded) and how much lead-in you like skipped. Undo un-learns it, and what it learned carries over as a starting point for your other projects.
-- **Lessons:** when you reject a take with a note ("too stiff"), that note goes into the direction of later shots with the same people. Notes on kept takes go in as "keep this".
-- Everything learned is shown under **🧠 What the Director has learned**. *Forget lessons* and turning learning off are in Settings.
-
-## Qwen observer
-
-Every take is also queued for the existing Qwen3-VL observer (V0.7.4) in the original V0.6.6 job format, with a cast profile made from your people.
-- **Running it:** click **Observe now** on a take, or set *Run Qwen automatically* in Settings.
-- **V0.7.5.1 dispatcher:** it now waits for ComfyUI to be idle, **asks ComfyUI to unload H3**, waits until `nvidia-smi` shows enough free GPU memory, and only then starts Qwen. V0.7.5 skipped the unload, so Qwen ran out of memory right after a generation. If memory doesn't free up, it waits and tries again later instead of marking a failure.
-- **Results** appear on each take as 🔎 hints in your own character names, always marked **unverified**. They never edit, approve or condition H3.
-
-## Clean-Chain: no last-frame references, ever
-
-Generated frames and clips are never H3 visual input. Every reference image or clip is your attested original or derived from it, and nothing is final-approved automatically.
-
-**Pixel check on every upload.** Each upload is compared against every generated take in ComfyUI/output and this project's renders:
-- **Refused:** a saved last frame (or any frame) of a take, whether resized, recompressed, brightened, mirrored or cropped to a face or upper body, and a take re-encoded to look like a phone video.
-- **Accepted:** your real originals still pass.
-
-**Requests in words.** "Use the last frame…", "start from the final frame" and "a screenshot of the previous clip" are refused and shown as *Not done*. Editing phrases like "cut at the last frame" are not refused.
-
-## Tested vs not tested
-
-**Tested offline:**
-- **Browser end-to-end:** the real `/director` page against ComfyUI's aiohttp 3.11 server, with the custom node loaded the way ComfyUI loads it, and a fake ComfyUI that writes real clips with embedded workflows and rejects missing input files.
-- **Robustness:** synthesized phone media (rotations, HEVC 4K60 .mov, VP9, alpha, greyscale, tiny, two-person) and a second location for the clean/raw choice.
-- **Real footage:** media detection on your takes (finds the F101 hidden cut, no false cuts; the optical-flow spike sits exactly at F101).
-- **Qwen compatibility:** Studio jobs run through the real V0.7.5.1 dispatcher and the real V0.7.2.2 validators.
-- **Inherited:** the original Qwen-chain suites (252 tests) and the V0.7.39 suites.
-
-**Not verified until you run it on Vast:**
-- The page opening through your Vast link.
-- A real H3 job.
-- **7–9 image refs and video refs**: your instance has only ever run 6 image refs and no video refs. The fallback covers missing video nodes, but how well H3 uses video refs is untested.
-- LoRAs with H3.
-- **H3's continuation mode.** Whether the new shot really starts at your video's last frame is untested: the prompt follows the official guide, but nobody has run it on your instance yet.
-- **The official format vs the classic wording on real H3.** Try an A/B test.
-- **Caption removal on real phone footage.** It was tested on your footage with synthetic captions.
-- **Importing the export files into Resolve, Premiere or Final Cut.** The files are generated to the published formats and parsed here, but no editor was available to open them.
-- **J/L cuts by ear.** The renders are verified frame- and sample-exact, but nobody has listened to them yet.
-- **Identity scores on new footage.** The thresholds come from your two real people only.
-- **Whether H3 uses the numbered mapping.** It's plain prompt text; compare a two-person shot with it on and off.
-- **The background from the people's own photos** with real H3, and multi-person separation on your own footage. It was tested here only on your two real two-person takes and synthesized media. No new faces could be downloaded in this sandbox, so the "from scratch" project test reuses your real people under new names and places.
-- **Real Qwen inference** after the new memory hand-over.
-- ComfyUI's own upload size limit (default 100 MB) may block long phone videos. Trim them, or start ComfyUI with `--max-upload-size`.
-
-## Still here
-`run_director.sh "make her react"` (V0.7.39 CLI for the hallway project), the V0.7.35/36/39 ledgers, `save_memory_backup.sh`, and `README_V0739.md`.

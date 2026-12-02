@@ -1213,7 +1213,8 @@ def register(routes, *, projects_root, comfy_root, input_dir=None, output_dir=No
         res = await run(s.plan, text, mode=b.get('mode', 'auto'), background=b.get('background') or None, people=picked_people(b), emotions=emo,
                         start_frame=b.get('start_frame') or None, end_frame=b.get('end_frame') or None, pose=pose_of(b),
                         positions=b.get('positions') if 'positions' in b else None, hide_faces=b.get('hide_faces') if 'hide_faces' in b else None,
-                        **({'target_shot': int(b['target_shot'])} if str(b.get('target_shot') or '').isdigit() else {}),      # ✎ V0.9.50 a new take of shot N
+                        **({'target_shot': int(b['target_shot'])} if str(b.get('target_shot') or '').isdigit() else {}),
+                        **({'new_words': True} if b.get('new_words') else {}),          # ✎ V0.9.110 the whole shot reworded      # ✎ V0.9.50 a new take of shot N
                         compose_start=bool(b.get('compose_start')))                                                        # 🧩 V0.9.55
         res['direction_text'] = text
         return ok(res)
@@ -1549,6 +1550,11 @@ def register(routes, *, projects_root, comfy_root, input_dir=None, output_dir=No
         items = b.get('items') if isinstance(b, dict) else None
         if not isinstance(items, list): raise web.HTTPBadRequest(text='items: a list')
         return ok({'items': await run(s.positions_guess, items)})
+
+    @routes.get('/director/api/p/{slug}/last_refused')
+    async def last_refused(request):
+        """🔎 V0.9.110 the prompt a too-long plan built, with what fills it (the page shows it under the error)."""
+        return ok({'refused': await run(studio(request.match_info['slug']).last_refused)})
 
     @routes.post('/director/api/p/{slug}/positions/paste')
     async def positions_paste(request):

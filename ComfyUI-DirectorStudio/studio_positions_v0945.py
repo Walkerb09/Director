@@ -104,10 +104,12 @@ def apart(a, b):
     return 'far apart, across the room from each other'
 
 
+DESCRIBES = re.compile(r'^(?:(?:[a-z]+(?:ed|ing|ly)|half|flat|up|down|back|partly|just|right|still|close|low|deep|hard|tight|bent|slumped|perched|sprawled|tucked|propped|knelt|sat)\s+){1,2}(?:on|at|in|against|by|beside|next to|near|under|behind|in front of|across|inside|onto|over|into|to|along|around|between|atop|off|up)\b', re.I)   # ✎ V0.9.110 'pressed against…', 'leaning on…'
 PREPS = re.compile(r'^(on|at|in|against|by|beside|next to|near|under|behind|in front of|across|inside|onto)\b', re.I)
 def _on(on, posture):
     """'the bed' -> 'on the bed' (leaning: 'against the door'); words that start with a preposition are kept as typed."""
-    return on if PREPS.match(on) else (('against ' if posture == 'leaning' else 'on ') + on)
+    if PREPS.match(on) or DESCRIBES.match(on): return on      # ✎ V0.9.110 'pressed against the chair' is kept as typed
+    return ('against ' if posture == 'leaning' else 'on ') + on
 
 def sentence(rows, moment, label=lambda n: n, pronoun=lambda n: 'they'):
     """One moment's rows -> words, e.g. 'At the start, Maya stands on the left of the frame in the foreground, close to the

@@ -1119,7 +1119,7 @@ function planCard(p){
        return el('div',{class:'row small adv',style:'margin-top:6px'}, 'A/B test: ', sel, el('button',{class:'btn',onclick:async(e)=>{ e.target.disabled=true; try{ const r=await api(`/p/${P}/ab`,{method:'POST',body:{shot:p.shot,setting:sel.value}}); toast(`A/B queued: take ${r.a} vs take ${r.b}, same seed. Pick the better one on the shot card.`); refresh(false);}catch(err){toast(err.message,true);} e.target.disabled=false; }},'Try both')); })(),
     (()=>{ const ta=el('textarea',{style:'width:100%;min-height:220px;font-family:monospace;font-size:12px'}); ta.value=p.prompt||'';
        return el('details',{}, el('summary',{},'Prompt sent to H3 (view / edit)'), ta,
-         el('div',{class:'row',style:'margin-top:6px'}, el('span',{class:'small mute'},`${(p.prompt||'').length} / 6800 characters (at least 40). Saving makes a new take of this shot with your wording.`),
+         el('div',{class:'row',style:'margin-top:6px'}, el('span',{class:'small mute'},`${(p.prompt||'').length} / 6950 characters (at least 40). Saving makes a new take of this shot with your wording.`),
            el('button',{class:'btn',onclick:async()=>{ try{ const q=await api(`/p/${P}/prompt`,{method:'POST',body:{shot:p.shot,take:p.take,prompt:ta.value}}); LASTPLAN=q; planCard(q); toast(`Saved as take ${q.take}. Generate it when ready.`); refresh(false);}catch(e){toast(plain(e.message),true);} }},'Save my wording'))); })() )); }
 
 let MAINPOS=null, MAINPOS_USED=false, MAINGUESS=null, GUESS_T=null;
@@ -1185,16 +1185,29 @@ function editBanner(){ let b=$('#editBanner'); if(!b){ b=el('div',{id:'editBanne
     el('button',{class:'btn',style:'padding:2px 8px',onclick:()=>{ EDIT_TARGET=null; editBanner(); }},'✕ plan a new shot instead')));
   const n=$('#planNext'); if(n) n.textContent= EDIT_TARGET? `Plan shot ${EDIT_TARGET} again` : 'Plan next shot'; }
 let PLANNING=false;
+// 🔎 V0.9.110 a plan refused for length shows the prompt it built and what fills it (it stays until you plan again)
+async function showRefused(box){ if(!box) return; box.querySelectorAll('.refused').forEach(x=>x.remove());
+  let r=null; try{ r=(await api(`/p/${P}/last_refused`)).refused; }catch(e){ return; } if(!r) return;
+  const over=r.size-r.limit, tot=r.parts.reduce((a,x)=>a+x[1],0)||1;
+  const tbl=el('table',{class:'small',style:'border-collapse:collapse;margin:4px 0'}, ...r.parts.map(([lab,n])=>el('tr',{},
+    el('td',{style:'padding:1px 10px 1px 0'},lab), el('td',{style:'text-align:right;padding:1px 8px'},n.toLocaleString()),
+    el('td',{},el('span',{style:`display:inline-block;height:8px;width:${Math.max(2,Math.round(160*n/tot))}px;background:var(--accent,#888);border-radius:2px`})))));
+  const pre=el('pre',{style:'white-space:pre-wrap;max-height:340px;overflow:auto;font-size:12px'},r.prompt);
+  box.prepend(el('div',{class:'result refused',style:'border-color:var(--bad)'},
+    el('div',{},el('b',{},`🔎 ${r.shot?('Shot '+r.shot+': '):''}the prompt was ${r.size.toLocaleString()} characters, ${over.toLocaleString()} over the ${r.limit.toLocaleString()} limit. What fills it (about):`)),
+    tbl, el('details',{},el('summary',{},'The full prompt it built'),pre,
+      el('button',{class:'btn',style:'padding:2px 8px',onclick:()=>{ navigator.clipboard&&navigator.clipboard.writeText(r.prompt); toast('Copied.'); }},'Copy')),
+    el('button',{class:'btn',style:'padding:2px 8px;margin-top:4px',onclick:(e)=>e.target.closest('.refused').remove()},'Close'))); }
 async function doPlan(mode){
   if(!P) return toast('Create a project first',true);
   if(PLANNING) return; PLANNING=true; ['#planNext','#planRevise','#planRetake'].forEach(x=>$(x).disabled=true);   // one click = one shot
   const body={text:$('#text').value, who:sel.who, emotion:sel.emotion, emotions:{...EMO2}, intensity:INT[$('#intensity').value], framing:sel.framing, camera:sel.camera, pacing:sel.pacing, length:sel.length, ...linesBody(), mode, background:$('#bgSel').value||null, ...poseBody(), start_frame:($('#startSel')||{}).value||null, end_frame:($('#endSel')||{}).value||null, ...posBody()};
-  if(EDIT_TARGET){ body.target_shot=EDIT_TARGET; body.mode='retake'; }
+  if(EDIT_TARGET){ body.target_shot=EDIT_TARGET; body.mode='retake'; body.new_words=true; }   // ✎ V0.9.110 your words replace the old take's
   try{ LASTPLAN = await api(`/p/${P}/plan`,{method:'POST',body}); planCard(LASTPLAN); if(LASTPLAN.action==='PLANNED' && EDIT_TARGET){ EDIT_TARGET=null; editBanner(); }
        if(LASTPLAN.action==='PLANNED' && $('#text').value===body.text){   // don't wipe what you typed while it was planning
          for(const k in sel) sel[k]=null; if($('#startSel')){ $('#startSel').value=''; $('#endSel').value=''; showStart(); } clearPose(); sel.who=[]; for(const k in EMO2) delete EMO2[k]; $('#text').value=''; clearLines(); $('#intensity').value=1; $('#intensityLabel').textContent='normal';
          if($('#posBox')){ $('#posBox').open=false; clearMainPos(); } HIDE.clear(); renderChips(); }
-       await refresh(false);}catch(e){toast(plain(e.message),true);}
+       await refresh(false);}catch(e){toast(plain(e.message),true); if(/TOO_LONG/.test(e.message)) showRefused($('#planOut'));}
   finally{ PLANNING=false; ['#planNext','#planRevise','#planRetake'].forEach(x=>$(x).disabled=false); } }
 async function doCover(){
   if(!P) return toast('Create a project first',true);
@@ -2190,7 +2203,8 @@ function filmCard(){ const out=$('#filmOut'); out.innerHTML=''; if(!FILM) return
         try{ const {job}=await api(`/p/${P}/film/plan`,{method:'POST',body:{film:FILM}});
           const r=await waitJobShowing(job, p=>{ msg.textContent=`Planning shot ${Math.min(p.done+1,p.total)} of ${p.total}…`; });
           FILM=r.film; FILM_UNLOCK.clear(); await refresh(false); filmCard();
-          if(r.stopped) toast(`Shot ${r.stopped.n} needs you: ${plain(r.stopped.why)}. Change it, then press Plan again (planned shots stay as they are).`,true);
+          if(r.stopped){ toast(`Shot ${r.stopped.n} needs you: ${plain(r.stopped.why)}. Change it, then press Plan again (planned shots stay as they are).`,true);
+            if(/TOO_LONG/.test(r.stopped.why||'')) showRefused($('#filmOut')); }
           else toast(`Planned ${r.plans.length} shot(s). Check any prompt in the shot list, then ▶ Generate the film in order.`); }
         catch(x){ toast(plain(x.message),true); e.target.disabled=false; } }}, Object.keys(planned).length? `🎬 Plan the remaining ${left} shot(s)` : `🎬 Plan all ${left} shots`) : null,
       shotsDone.length? el('button',{class:'btn'+(left?'':' primary'),onclick:()=>generateInOrder(shotsDone)},`▶ Generate the film in order (${shotsDone.length} shots)`) : null,
