@@ -8,7 +8,7 @@ rent from your template → wait → restart ComfyUI → open `/director`.
 **1. Put the install bundle in a PRIVATE Hugging Face repo.** On a running Vast instance that has the installer unpacked
 (and your token saved, from any earlier install), upload the bundle:
 
-    /venv/main/bin/python /workspace/DirectorFullInstall/vast_template/upload_to_hf.py YOURNAME/director-private /workspace/Director_FreshVast_FullInstall_V09106.zip
+    /venv/main/bin/python /workspace/DirectorFullInstall/vast_template/upload_to_hf.py YOURNAME/director-private /workspace/Director_FreshVast_FullInstall_V09108.zip
 
 - It creates `YOURNAME/director-private` as **private** if it doesn't exist, and refuses to upload if that repo is public
   (the bundle holds your reference images).

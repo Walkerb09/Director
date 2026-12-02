@@ -51,9 +51,11 @@ export DIRECTOR_SAVED_ROOT="$(mktemp -d)"          # tests never touch /workspac
 "$PY" -m unittest tests_v080.test_v09104
 "$PY" -m unittest tests_v080.test_v09105
 "$PY" -m unittest tests_v080.test_v09106
+"$PY" -m unittest tests_v080.test_v09107
+"$PY" -m unittest tests_v080.test_v09108
 "$PY" -m unittest tests_v080.test_golden_staging
 (cd qwen && "$PY" -m unittest discover -s tests -p 'test_*.py')
 "$PY" -m unittest tests_v0739.test_director_v0739 tests_v0739.test_v0736_compat_on_v0739
 "$PY" -m unittest discover -s tests -p 'test_*.py'
 "$PY" -m unittest discover -s tests_controller -p 'test_*.py'
-echo ALL_V09106_TESTS_PASS
+echo ALL_V09108_TESTS_PASS

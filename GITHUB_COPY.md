@@ -1,7 +1,8 @@
-# Director V0.9.106: GitHub copy
+# Director V0.9.108: GitHub copy
 
-The full Director (the ComfyUI node in `ComfyUI-DirectorStudio/`, plus the Vast installer and template), with the
-test photos and videos left out on purpose: they show real people, and photos of people stay off GitHub.
+The full Director (the ComfyUI node in `ComfyUI-DirectorStudio/`, plus the Vast installer and template), with the test
+photos and videos left out on purpose: they show real people, and photos of people stay off GitHub. What's new in each
+version is in `CHANGELOG.md`.
 
 Left out (and kept out by `.gitignore`):
 - `ComfyUI-DirectorStudio/originals/` (the test cast's photos)
@@ -9,8 +10,7 @@ Left out (and kept out by `.gitignore`):
 
 What that means:
 - The Director itself is complete: it runs the same as the release.
-- Tests that use those fixtures fail with a missing file; the rest (positions, golden staging, autoblock, film writer,
-  online writer...) run as usual, e.g. `python3 -m unittest tests_v080.test_golden_staging tests_v080.test_v09105`.
+- Tests that use those fixtures fail with a missing file; the rest run as usual.
 - `package_manifest.json` was rebuilt for this copy, so `python3 verify_package.py` passes here; it is not the release's
   manifest (use the release zips to install on Vast).
 

@@ -4,7 +4,7 @@ from pathlib import Path
 import hashlib, json, sys
 root = Path(__file__).resolve().parent
 m = json.loads((root / 'package_manifest.json').read_text())
-if m.get('schema') != 'director-v09106-package-manifest-v1': raise SystemExit('INVALID_MANIFEST_SCHEMA')
+if m.get('schema') != 'director-v09108-package-manifest-v1': raise SystemExit('INVALID_MANIFEST_SCHEMA')
 files = m['files']
 for name, expected in sorted(files.items()):
     p = root / name
@@ -14,4 +14,4 @@ extra = [str(p.relative_to(root)) for p in root.rglob('*') if p.is_file() and '_
          and p.suffix in ('.py', '.sh', '.json', '.js', '.html') and str(p.relative_to(root)) not in files
          and p.name != 'package_manifest.json' and 'demo_result' not in p.parts]
 if extra: raise SystemExit('UNEXPECTED_CODE_OR_CONFIG_FILES:' + ','.join(sorted(extra)[:10]))
-print('V09106_PACKAGE_INTEGRITY_PASS', len(files), 'files verified')
+print('V09108_PACKAGE_INTEGRITY_PASS', len(files), 'files verified')

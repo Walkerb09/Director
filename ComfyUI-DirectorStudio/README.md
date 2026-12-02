@@ -57,6 +57,26 @@ Then restart ComfyUI. The banner at the top of `/director` checks everything: th
   - In words: "replace Grandpa with Lucia", "Lucia instead of Maya", "without Grandpa". Earlier direction is rewritten for the new cast.
   - Everything is undoable, and earlier shots keep what they used.
 
+## New in V0.9.108
+
+✂ **A shot's words are never read as an edit of the movie.** A direction like "She pulls him tighter into the hug… After 10
+seconds she lets go and smiles at the cut on his cheek" came back as *That reads as "Tighten the cut by 240 frames" — use
+the panels on the right for edits* and wasn't planned: "tighter" + the word "cut" + "10 seconds" looked like an editing
+instruction. Edit instructions are short ("tighten the cut on shot 2 by 6 frames", "render the film"), so only short ones
+(up to 25 words, one sentence) are read as edits now; anything longer is a shot.
+
+## New in V0.9.107
+
+🔭 **Films pull back from zoomed-in pictures by themselves.** The 🔭 *Pull back from the picture* button only shows on the
+plan card, and after planning a film the page shows the LAST shot's card, so in a film it could only ever help one shot.
+Now the film planner does it: a film shot that opens on a zoomed-in picture (people from the chest or shoulders up) and
+asks for movement (someone comes in, walks, moves to a new spot) is planned with the camera pulling back from the picture,
+so H3 makes the room while it generates (Clean Chain as before: nothing generated becomes a reference). Not when you set
+that shot's 🎥 camera yourself. The film's notes list the shots it did. ⚙ Settings → *🔭 Films: pull back from zoomed-in
+pictures by themselves* (on).
+
+🧹 Two test files no longer use a personal name as a fake account name.
+
 ## New in V0.9.106
 
 🔗 **Continuity is back on films with automatic positions.** Since V0.9.100 every film shot gets 📍 dots automatically, and

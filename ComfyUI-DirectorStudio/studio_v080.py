@@ -3232,6 +3232,7 @@ class Studio:
                 if not (x.get('framing_set') and x.get('framing') in rw_framings()): x['framing'] = film['angle']
         own = {x['n'] for x in shots if film.get('angle') and x.get('framing_set') and x.get('framing') and x['framing'] != film['angle']}   # 🎥 V0.9.92
         own_notes = []
+        pulled = []                                                   # 🔭 V0.9.107 shots that pull back from a zoomed-in picture
         for s in shots:
             if s['n'] < int(start_at): continue
             if str(s['n']) in planned: continue                      # already planned from this film: never twice
@@ -3254,43 +3255,52 @@ class Studio:
                         "This shot cuts straight to its own action, already under way." if jn == 'cut' else
                         "Where everyone is now comes only from what was measured where the movie cuts the shot before, never from this."))
             again = edit.get(s['n'])                                    # ✎ V0.9.50 a new take of the shot it already is
-            move = s.get('camera') if s.get('camera') in fm.CAMERA_MOVES else None      # 🎥 V0.9.50 this one shot moves the camera
-            mine = s['n'] in own                                        # 🎥 V0.9.92 your framing for this shot, not the film's one angle
-            if mine and sf:                                             # the pinned picture would set the framing: this shot goes without it
-                try: pf = self.picture_framing(sf, st)['framing']
-                except Exception: pf = None
-                if pf != s['framing']:
-                    own_notes.append(s['n']); sf = None
-            text = f"{fm.lead(s['framing'], s['people'])}. {s['direction']}"
-            if move:                                                    # its own words may still say the camera stays put: that goes
-                text = re.sub(r'[^.!?]*\bcamera\b[^.!?]*\b(?:static|still|tripod|never moves|does not move|doesn\'t move|locked)\b[^.!?]*[.!?]\s*', '', text, flags=re.I).strip()
-                text += ' ' + fm.CAMERA_MOVES[move]
-                if not sf and film.get('lock_frame') and shots and shots[0].get('start_frame'):     # it starts on the film's picture
-                    try: sf = self._start_frame_ok(st, shots[0]['start_frame'])
-                    except StudioError: pass
-            elif film.get('angle') == 'selfie' and not mine and fm.CAMERA_SELFIE not in text: text += ' ' + fm.CAMERA_SELFIE   # 📱 V0.9.94 the phone in their hand
-            elif film.get('angle') and film.get('angle') != 'selfie' and not mine and fm.CAMERA_STILL not in text: text += ' ' + fm.CAMERA_STILL       # 📷 V0.9.41 one fixed angle
-            ap = (film['shots'][s['n'] - 1] if s['n'] - 1 < len(film['shots']) else {}).get('action_photo')
-            if ap and (ap not in st['action_photos'] or st['action_photos'][ap].get('removed')): ap = None   # 📷 one of YOUR original stills only
-            try:
-                p = self.plan(text, mode='retake' if again else 'next', target_shot=again, people=s['people'] or None, background=locs.get(s['place']) if s['place'] else None,
-                              duration=s['seconds'], pose='none', start_frame=sf, positions=s.get('positions'), hide_faces=s.get('hide_face') or [],
-                              compose_start=bool(film.get('compose_start') and not sf and ((s.get('positions') or {}).get('start'))
-                                                 and not (prev and (s.get('join') or 'cut') == 'carry' and st['settings'].get('carry_frame', True))),   # 🧩 V0.9.55; 🔗 V0.9.61 a carry-on shot's frame is built when the shot before is back
-                              reveal=reveals.get(s['n'], []),
-                              _extra={'film': fid, 'film_shot': s['n'], 'film_title': str(film.get('title') or '')[:80], 'written_by': 'qwen_film',
-                                      'film_sig': self._film_sig(film, s), **({'replanned': True} if again else {}),
-                                      **({'auto_positions': True} if self._auto_dots(film, s) else {}),             # 📍 V0.9.100
-                                      'film_direction': s['direction'][:2800], 'film_framing': s['framing'],
-                                      **({'film_angle': film['angle']} if (film.get('angle') and film.get('angle') != 'selfie' and not move and not mine) else {}),
-                                      **({'film_lock': True} if (film.get('lock_frame') and not move and not mine) else {}),
-                                      **({'film_camera': move} if move else {}),
-                                      **({'lead_in': fm.lead_of(film)} if (sf and fm.lead_of(film)) else {}),
-                                      **({'film_join': s.get('join') or 'cut', **({'film_later': s['later']} if s.get('later') else {})} if prev else {}),
-                                      **({'film_action_photo': ap} if ap else {}),
-                                      **({'scene_context': ctx} if ctx else {})})
-            except StudioError as e:
-                stopped = {'n': s['n'], 'why': str(e)}; break
+            cam_auto = None
+            for _try in range(2):
+                move = s.get('camera') if s.get('camera') in fm.CAMERA_MOVES else cam_auto      # 🎥 V0.9.50 this one shot moves the camera
+                mine = s['n'] in own                                        # 🎥 V0.9.92 your framing for this shot, not the film's one angle
+                if mine and sf:                                             # the pinned picture would set the framing: this shot goes without it
+                    try: pf = self.picture_framing(sf, st)['framing']
+                    except Exception: pf = None
+                    if pf != s['framing']:
+                        own_notes.append(s['n']); sf = None
+                text = f"{fm.lead(s['framing'], s['people'])}. {s['direction']}"
+                if move:                                                    # its own words may still say the camera stays put: that goes
+                    text = re.sub(r'[^.!?]*\bcamera\b[^.!?]*\b(?:static|still|tripod|never moves|does not move|doesn\'t move|locked)\b[^.!?]*[.!?]\s*', '', text, flags=re.I).strip()
+                    text += ' ' + fm.CAMERA_MOVES[move]
+                    if not sf and film.get('lock_frame') and shots and shots[0].get('start_frame'):     # it starts on the film's picture
+                        try: sf = self._start_frame_ok(st, shots[0]['start_frame'])
+                        except StudioError: pass
+                elif film.get('angle') == 'selfie' and not mine and fm.CAMERA_SELFIE not in text: text += ' ' + fm.CAMERA_SELFIE   # 📱 V0.9.94 the phone in their hand
+                elif film.get('angle') and film.get('angle') != 'selfie' and not mine and fm.CAMERA_STILL not in text: text += ' ' + fm.CAMERA_STILL       # 📷 V0.9.41 one fixed angle
+                ap = (film['shots'][s['n'] - 1] if s['n'] - 1 < len(film['shots']) else {}).get('action_photo')
+                if ap and (ap not in st['action_photos'] or st['action_photos'][ap].get('removed')): ap = None   # 📷 one of YOUR original stills only
+                try:
+                    p = self.plan(text, mode='retake' if again else 'next', target_shot=again, people=s['people'] or None, background=locs.get(s['place']) if s['place'] else None,
+                                  duration=s['seconds'], pose='none', start_frame=sf, positions=s.get('positions'), hide_faces=s.get('hide_face') or [],
+                                  compose_start=bool(film.get('compose_start') and not sf and ((s.get('positions') or {}).get('start'))
+                                                     and not (prev and (s.get('join') or 'cut') == 'carry' and st['settings'].get('carry_frame', True))),   # 🧩 V0.9.55; 🔗 V0.9.61 a carry-on shot's frame is built when the shot before is back
+                                  reveal=reveals.get(s['n'], []),
+                                  _extra={'film': fid, 'film_shot': s['n'], 'film_title': str(film.get('title') or '')[:80], 'written_by': 'qwen_film',
+                                          'film_sig': self._film_sig(film, s), **({'replanned': True} if again else {}),
+                                          **({'auto_positions': True} if self._auto_dots(film, s) else {}),             # 📍 V0.9.100
+                                          'film_direction': s['direction'][:2800], 'film_framing': s['framing'],
+                                          **({'film_angle': film['angle']} if (film.get('angle') and film.get('angle') != 'selfie' and not move and not mine) else {}),
+                                          **({'film_lock': True} if (film.get('lock_frame') and not move and not mine) else {}),
+                                          **({'film_camera': move} if move else {}),
+                                          **({'lead_in': fm.lead_of(film)} if (sf and fm.lead_of(film)) else {}),
+                                          **({'film_join': s.get('join') or 'cut', **({'film_later': s['later']} if s.get('later') else {})} if prev else {}),
+                                          **({'film_action_photo': ap} if ap else {}),
+                                          **({'scene_context': ctx} if ctx else {})})
+                except StudioError as e:
+                    stopped = {'n': s['n'], 'why': str(e)}; break
+                # 🔭 V0.9.107 a film shot that opens on a zoomed-in picture and asks for movement: the camera pulls back from it by
+                # itself (the 🔭 box only shows on the last shot's card). Not when you chose this shot's camera, or it's switched off.
+                if (_try == 0 and not move and not s.get('camera') and sf and p.get('action') == 'PLANNED' and st['settings'].get('film_zoom_pullback', True)
+                        and ((self.plan_record(self.state(), p['shot'], p['take']).get('spec') or {}).get('zoomed'))):
+                    cam_auto = 'pullback'; again = p['shot']; pulled.append(s['n']); continue
+                break
+            if stopped: break
             out.append({'n': s['n'], **{k: p.get(k) for k in ('action', 'shot', 'take', 'question', 'understood_as', 'frames')}})
             if p.get('action') != 'PLANNED':
                 stopped = {'n': s['n'], 'why': p.get('question') or f"The Director read it as {p.get('interpretation') or 'not a shot'}: {p.get('understood_as')}"}; break
@@ -3300,7 +3310,12 @@ class Studio:
                     f"not the film's one angle ({film['angle'].replace('_', ' ')})" +
                     (f"; shot {', '.join(map(str, own_notes))} doesn't open on the film's picture, which is framed differently" if own_notes else '') + '.')
             film = {**film, 'warnings': [w for w in (film.get('warnings') or []) if not w.startswith('🎥 Shot ')] + [note]}
+        if pulled:                                                                                  # 🔭 V0.9.107
+            note = (f"🔭 Shot {', '.join(map(str, pulled))}: opens on a zoomed-in picture and the shot moves, so the camera pulls back from "
+                    "it while H3 makes the room (set that shot's 🎥 camera yourself to choose otherwise).")
+            film = {**film, 'warnings': [w for w in (film.get('warnings') or []) if not w.startswith('🔭 Shot ')] + [note]}
         if shots and shots[0].get('start_frame') and any(x.get('place') for x in shots[1:]):     # V0.9.46
+
             note = (f"Shot 1 opens on your picture, so its camera sees the room the way that photo does; the shots after it get the room "
                     f"from the place photo ({next(x['place'] for x in shots[1:] if x.get('place'))}). If the two show the room from different "
                     "spots, the angle changes after shot 1: use a place photo taken from the same spot as the opening picture, or no opening picture.")
@@ -5772,7 +5787,7 @@ class Studio:
               'learn': bool, 'loras': list, 'qwen': str, 'ref_numbering': bool, 'audio_fades': bool, 'audio_overlap': str,
               'max_refs': int, 'identity_check': bool, 'fit_pictures': bool, 'position_check': bool, 'fix_sides': bool, 'entrances': bool, 'relational_layout': bool, 'zoom_help': bool, 'gen_length': int, 'speech': str, 'ignore_text': bool,
               'prompt_format': str, 'dialogue_language': str, 'music': str, 'voice_audio': bool, 'enhance': bool, 'match_refs': bool,
-              'fresh_models': bool, 'extend_with': str, 'extend_context': int, 'film_brain': str, 'film_brain_model': str, 'auto_block': bool, 'direction_check': bool, 'film_check': bool, 'film_continuity': bool, 'film_supervisor': bool, 'carry_frame': bool, 'carry_redraw': bool, 'carry_ok': bool, 'qwen_model': str, 'film_writer': str, 'night_check_retry': bool, 'talking_check': bool, 'motion': str, 'look': str, 'faithful': bool, 'acting': str, 'steps': int, 'sampler': str, 'steady_color': bool, 'match_originals': bool, 'best_refs': bool, 'faces_per_person': int}
+              'fresh_models': bool, 'extend_with': str, 'extend_context': int, 'film_brain': str, 'film_brain_model': str, 'auto_block': bool, 'film_zoom_pullback': bool, 'direction_check': bool, 'film_check': bool, 'film_continuity': bool, 'film_supervisor': bool, 'carry_frame': bool, 'carry_redraw': bool, 'carry_ok': bool, 'qwen_model': str, 'film_writer': str, 'night_check_retry': bool, 'talking_check': bool, 'motion': str, 'look': str, 'faithful': bool, 'acting': str, 'steps': int, 'sampler': str, 'steady_color': bool, 'match_originals': bool, 'best_refs': bool, 'faces_per_person': int}
         out = {}
         for k, v in kw.items():
             if k == 'video_refs' and isinstance(v, bool): v = 'auto' if v else 'off'

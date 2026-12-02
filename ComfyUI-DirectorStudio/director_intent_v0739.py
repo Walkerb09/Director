@@ -329,6 +329,9 @@ def interpret(text: str, context: dict | None = None) -> dict:
 
 def _parse_edit(s: str):
     """Recognize editorial instructions on the working film. Returns dict or None."""
+    # V0.9.108 an edit instruction is short ("tighten the cut on shot 2 by 6 frames"). A shot's direction is not: "She pulls him
+    # tighter… after 10 seconds… the cut on his cheek" was read as "Tighten the cut by 240 frames" and never planned.
+    if len(s.split()) > 25 or len(re.findall(r'[.!?](?:\s|$)', s.strip())) >= 2: return None
     if re.search(r'\bcut (away |over )?to\b', s) and not re.search(r'\b(the cut|edit|trim|timeline)\b', s):
         return None   # 'cut to grandpa' = a framing request for the next shot
     e = None
@@ -355,7 +358,11 @@ def _parse_edit(s: str):
     tighten = re.search(r'\b(tighten|tighter|trim|shorten|shave|snappier|quicker cut|cut (it )?(in )?(later|shorter)|lose (some|a few) frames|come in later|less (dead air|lead[- ]in))\b', s)
     loosen = re.search(r'\b(loosen|looser|longer (lead[- ]in|cut)|let (the cut|it) breathe|come in earlier|cut (it )?(in )?earlier|start (it |shot \d+ )?earlier|more (lead[- ]in|room before))\b', s)
     shot_ref = re.search(r'\bshot\s*(\d+)\b', s)
-    if (tighten or loosen) and (edit_context or re.search(r'\b(tighten|trim|shave|shorten|loosen)\b', s)):
+    # V0.9.108 ... and it is said TO the editor: it starts with the instruction ("tighten…", "the cut is…", "shot 2…"), not with
+    # someone doing something ("Maya shows him the trim on her jacket", "she holds him tighter, smiling at the cut on his cheek")
+    told = re.match(r"\s*(?:(?:please|can you|could you|let'?s|ok(?:ay)?|now|and|also|just)[\s,]+)*(?:tighten|tighter|trim|shorten|shave|loosen|looser|"
+                    r"cut|make|lose|come|start|let|give|snappier|quicker|less|more|the (?:cut|edit|transition|join|entry|timeline)|shot\s*\d+|it\b|that\b)", s)
+    if (tighten or loosen) and told and (edit_context or re.search(r'\b(tighten|trim|shave|shorten|loosen)\b', s)):
         m = re.search(r'\b(\d{1,2})\s*frames?\b', s)
         secs = re.search(r'\b(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds?)\b', s)
         half = re.search(r'\bhalf a second\b', s)

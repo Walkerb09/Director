@@ -36,7 +36,7 @@ PAYLOAD={
  'refs':'Director_V066_RestoreRefs_v01.zip',
  'shadow':'Director_PreVastFinalAudit_v07322_Shadow.zip',
  'workflow':'Director_H3_CleanChain_V066_SavedShotCapture_TEST_TEMPLATE.json',
- 'studio':'ComfyUI-DirectorStudio_v09106.zip',
+ 'studio':'ComfyUI-DirectorStudio_v09108.zip',
 }
 
 def sha(path):
@@ -285,7 +285,7 @@ def install_studio():
   same=(dest/'package_manifest.json').is_file() and (dest/'package_manifest.json').read_bytes()==(new/'package_manifest.json').read_bytes()
   if same:
    log('Director Studio V0.9.29 already installed (identical)');shutil.rmtree(stage);return
-  keep=WS/'DirectorBackups'/('ComfyUI-DirectorStudio_before_v09106_'+time.strftime('%Y%m%d_%H%M%S'))
+  keep=WS/'DirectorBackups'/('ComfyUI-DirectorStudio_before_v09108_'+time.strftime('%Y%m%d_%H%M%S'))
   keep.parent.mkdir(parents=True,exist_ok=True); shutil.move(str(dest),str(keep))
   log('Previous Director Studio moved to '+str(keep))
  shutil.move(str(new),str(dest)); shutil.rmtree(stage)
