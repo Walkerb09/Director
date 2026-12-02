@@ -1,0 +1,427 @@
+{
+  "audio": {
+    "incoming": {
+      "audio_codec": "aac",
+      "audio_track_count": 1,
+      "codec_rate": "32000"
+    },
+    "outgoing": {
+      "audio_codec": "aac",
+      "audio_track_count": 1,
+      "codec_rate": "32000"
+    }
+  },
+  "authorization": {
+    "continuity_handoff": false,
+    "director_memory_update": false,
+    "final_film_approval": false,
+    "generated_video_for_h3_visual_conditioning": false,
+    "h3_generation": false,
+    "production_edit": false,
+    "review_only_auto_render": true,
+    "working_edit_approval": false
+  },
+  "candidates": [
+    {
+      "cross_shot_composition_lab_mad": 18.414865493774414,
+      "cross_shot_composition_lab_mad_scaled": 0.103791,
+      "entry_frame": 36,
+      "incoming_after_rms": 3.23229265140199e-05,
+      "incoming_after_rms_scaled": 0.0,
+      "incoming_before_rms": 4.086296788132166e-05,
+      "incoming_before_rms_scaled": 0.0,
+      "incoming_local_motion_lab_mad": 0.5109127163887024,
+      "incoming_local_motion_lab_mad_scaled": 0.468341,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.111768
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.38581085205078,
+      "cross_shot_composition_lab_mad_scaled": 0.058537,
+      "entry_frame": 38,
+      "incoming_after_rms": 3.61937142444549e-05,
+      "incoming_after_rms_scaled": 0.0,
+      "incoming_before_rms": 3.273063469452308e-05,
+      "incoming_before_rms_scaled": 0.0,
+      "incoming_local_motion_lab_mad": 0.5801458954811096,
+      "incoming_local_motion_lab_mad_scaled": 0.60674,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.114426
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.509838104248047,
+      "cross_shot_composition_lab_mad_scaled": 0.251717,
+      "entry_frame": 48,
+      "incoming_after_rms": 0.00046342800039449346,
+      "incoming_after_rms_scaled": 0.001041,
+      "incoming_before_rms": 8.870942167557427e-05,
+      "incoming_before_rms_scaled": 0.000138,
+      "incoming_local_motion_lab_mad": 0.4283050298690796,
+      "incoming_local_motion_lab_mad_scaled": 0.303205,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.14641
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.404577255249023,
+      "cross_shot_composition_lab_mad_scaled": 0.087767,
+      "entry_frame": 40,
+      "incoming_after_rms": 0.0006049724440504179,
+      "incoming_after_rms_scaled": 0.001385,
+      "incoming_before_rms": 4.077319527002293e-05,
+      "incoming_before_rms_scaled": 0.0,
+      "incoming_local_motion_lab_mad": 0.6781902313232422,
+      "incoming_local_motion_lab_mad_scaled": 0.802734,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.155794
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.454843521118164,
+      "cross_shot_composition_lab_mad_scaled": 0.16606,
+      "entry_frame": 34,
+      "incoming_after_rms": 4.2286004910839884e-05,
+      "incoming_after_rms_scaled": 1.4e-05,
+      "incoming_before_rms": 0.00018462491196769633,
+      "incoming_before_rms_scaled": 0.000414,
+      "incoming_local_motion_lab_mad": 0.581739604473114,
+      "incoming_local_motion_lab_mad_scaled": 0.609926,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.158019
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.525287628173828,
+      "cross_shot_composition_lab_mad_scaled": 0.27578,
+      "entry_frame": 46,
+      "incoming_after_rms": 0.00011406928646074859,
+      "incoming_after_rms_scaled": 0.000189,
+      "incoming_before_rms": 0.0005759961497096629,
+      "incoming_before_rms_scaled": 0.001541,
+      "incoming_local_motion_lab_mad": 0.44894546270370483,
+      "incoming_local_motion_lab_mad_scaled": 0.344466,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.162405
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.468116760253906,
+      "cross_shot_composition_lab_mad_scaled": 0.186733,
+      "entry_frame": 50,
+      "incoming_after_rms": 0.2248604651617686,
+      "incoming_after_rms_scaled": 0.547945,
+      "incoming_before_rms": 0.003679405942586066,
+      "incoming_before_rms_scaled": 0.010479,
+      "incoming_local_motion_lab_mad": 0.38959619402885437,
+      "incoming_local_motion_lab_mad_scaled": 0.225825,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.220776
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.507808685302734,
+      "cross_shot_composition_lab_mad_scaled": 0.248556,
+      "entry_frame": 42,
+      "incoming_after_rms": 0.001273471579873343,
+      "incoming_after_rms_scaled": 0.003015,
+      "incoming_before_rms": 0.0006521730029246254,
+      "incoming_before_rms_scaled": 0.001761,
+      "incoming_local_motion_lab_mad": 0.713656485080719,
+      "incoming_local_motion_lab_mad_scaled": 0.873632,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.23151
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.547435760498047,
+      "cross_shot_composition_lab_mad_scaled": 0.310277,
+      "entry_frame": 44,
+      "incoming_after_rms": 0.0006036308996111128,
+      "incoming_after_rms_scaled": 0.001382,
+      "incoming_before_rms": 0.0012913057079966634,
+      "incoming_before_rms_scaled": 0.003602,
+      "incoming_local_motion_lab_mad": 0.6452683806419373,
+      "incoming_local_motion_lab_mad_scaled": 0.736922,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.235826
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.44351577758789,
+      "cross_shot_composition_lab_mad_scaled": 0.148416,
+      "entry_frame": 60,
+      "incoming_after_rms": 0.13890649276426958,
+      "incoming_after_rms_scaled": 0.338457,
+      "incoming_before_rms": 0.13198232080541963,
+      "incoming_before_rms_scaled": 0.379998,
+      "incoming_local_motion_lab_mad": 0.416818231344223,
+      "incoming_local_motion_lab_mad_scaled": 0.280243,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.264094
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.61227798461914,
+      "cross_shot_composition_lab_mad_scaled": 0.411273,
+      "entry_frame": 32,
+      "incoming_after_rms": 0.00021609083382101375,
+      "incoming_after_rms_scaled": 0.000438,
+      "incoming_before_rms": 0.000508471179514127,
+      "incoming_before_rms_scaled": 0.001347,
+      "incoming_local_motion_lab_mad": 0.6960244178771973,
+      "incoming_local_motion_lab_mad_scaled": 0.838385,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.290691
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.34652328491211,
+      "cross_shot_composition_lab_mad_scaled": 0.0,
+      "entry_frame": 56,
+      "incoming_after_rms": 0.3420870535740267,
+      "incoming_after_rms_scaled": 0.833652,
+      "incoming_before_rms": 0.24473009126389983,
+      "incoming_before_rms_scaled": 0.704717,
+      "incoming_local_motion_lab_mad": 0.26666298508644104,
+      "incoming_local_motion_lab_mad_scaled": 0.0,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.34291
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.3806209564209,
+      "cross_shot_composition_lab_mad_scaled": 0.050454,
+      "entry_frame": 58,
+      "incoming_after_rms": 0.16584773718440196,
+      "incoming_after_rms_scaled": 0.404118,
+      "incoming_before_rms": 0.34025776788506745,
+      "incoming_before_rms_scaled": 0.979841,
+      "incoming_local_motion_lab_mad": 0.31902649998664856,
+      "incoming_local_motion_lab_mad_scaled": 0.084754,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.358679
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.324331283569336,
+      "cross_shot_composition_lab_mad_scaled": 0.0,
+      "entry_frame": 54,
+      "incoming_after_rms": 0.24204011742548948,
+      "incoming_after_rms_scaled": 0.589816,
+      "incoming_before_rms": 0.4803866413572496,
+      "incoming_before_rms_scaled": 1.0,
+      "incoming_local_motion_lab_mad": 0.2743974030017853,
+      "incoming_local_motion_lab_mad_scaled": 0.0,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.367963
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.488765716552734,
+      "cross_shot_composition_lab_mad_scaled": 0.218895,
+      "entry_frame": 62,
+      "incoming_after_rms": 0.25683322709844575,
+      "incoming_after_rms_scaled": 0.62587,
+      "incoming_before_rms": 0.178385930289116,
+      "incoming_before_rms_scaled": 0.513642,
+      "incoming_local_motion_lab_mad": 0.4243322014808655,
+      "incoming_local_motion_lab_mad_scaled": 0.295264,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.385432
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.390422821044922,
+      "cross_shot_composition_lab_mad_scaled": 0.065721,
+      "entry_frame": 52,
+      "incoming_after_rms": 0.4901472197647179,
+      "incoming_after_rms_scaled": 1.0,
+      "incoming_before_rms": 0.2651740839793606,
+      "incoming_before_rms_scaled": 0.763596,
+      "incoming_local_motion_lab_mad": 0.38329017162323,
+      "incoming_local_motion_lab_mad_scaled": 0.213219,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.44917
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.832460403442383,
+      "cross_shot_composition_lab_mad_scaled": 0.75422,
+      "entry_frame": 30,
+      "incoming_after_rms": 0.0005464497361541512,
+      "incoming_after_rms_scaled": 0.001243,
+      "incoming_before_rms": 0.002923843235381693,
+      "incoming_before_rms_scaled": 0.008303,
+      "incoming_local_motion_lab_mad": 0.7953134179115295,
+      "incoming_local_motion_lab_mad_scaled": 1.0,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.454012
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.542043685913086,
+      "cross_shot_composition_lab_mad_scaled": 0.301879,
+      "entry_frame": 64,
+      "incoming_after_rms": 0.3187093477268441,
+      "incoming_after_rms_scaled": 0.776675,
+      "incoming_before_rms": 0.23071226884328175,
+      "incoming_before_rms_scaled": 0.664345,
+      "incoming_local_motion_lab_mad": 0.45675796270370483,
+      "incoming_local_motion_lab_mad_scaled": 0.360084,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.496185
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.915674209594727,
+      "cross_shot_composition_lab_mad_scaled": 0.88383,
+      "entry_frame": 28,
+      "incoming_after_rms": 0.004869430938012072,
+      "incoming_after_rms_scaled": 0.011779,
+      "incoming_before_rms": 0.0844235659385726,
+      "incoming_before_rms_scaled": 0.243026,
+      "incoming_local_motion_lab_mad": 0.7801982164382935,
+      "incoming_local_motion_lab_mad_scaled": 1.0,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.566644
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.994184494018555,
+      "cross_shot_composition_lab_mad_scaled": 1.0,
+      "entry_frame": 26,
+      "incoming_after_rms": 0.08783063991142889,
+      "incoming_after_rms_scaled": 0.213974,
+      "incoming_before_rms": 0.007369614166748426,
+      "incoming_before_rms_scaled": 0.021107,
+      "incoming_local_motion_lab_mad": 0.6844457387924194,
+      "incoming_local_motion_lab_mad_scaled": 0.815239,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.570357
+    },
+    {
+      "cross_shot_composition_lab_mad": 19.069122314453125,
+      "cross_shot_composition_lab_mad_scaled": 1.0,
+      "entry_frame": 24,
+      "incoming_after_rms": 0.02530674082372279,
+      "incoming_after_rms_scaled": 0.061589,
+      "incoming_before_rms": 0.11500529924749368,
+      "incoming_before_rms_scaled": 0.331103,
+      "incoming_local_motion_lab_mad": 0.7032719850540161,
+      "incoming_local_motion_lab_mad_scaled": 0.852873,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.623024
+    },
+    {
+      "cross_shot_composition_lab_mad": 18.593189239501953,
+      "cross_shot_composition_lab_mad_scaled": 0.381541,
+      "entry_frame": 66,
+      "incoming_after_rms": 0.41393255219063957,
+      "incoming_after_rms_scaled": 1.0,
+      "incoming_before_rms": 0.3476258005162596,
+      "incoming_before_rms_scaled": 1.0,
+      "incoming_local_motion_lab_mad": 0.4220908582210541,
+      "incoming_local_motion_lab_mad_scaled": 0.290783,
+      "performance_naturalness": "UNKNOWN",
+      "possible_conversation_or_action_interruption": "UNKNOWN",
+      "technical_cost": 0.646234
+    }
+  ],
+  "cannot_infer": [
+    "speaker identity",
+    "spoken content",
+    "naturalness",
+    "gestures",
+    "emotional continuity"
+  ],
+  "edited_source_policy": {
+    "frame_rate": 24,
+    "incoming_end_exclusive": 124,
+    "incoming_start_frame": 36,
+    "outgoing_retained_frames": [
+      0,
+      124
+    ]
+  },
+  "filmmaking_status": "AUTONOMOUS_TECHNICAL_DRAFT_NEEDS_HUMAN_EDITORIAL_REVIEW",
+  "inputs": {
+    "incoming": {
+      "filename": "Director_H3_Shot02_GrandpaAnswer_Shadow_UNAPPROVED_00001-audio.mp4",
+      "fps": 24.0,
+      "frames": 124,
+      "height": 1344,
+      "sha256": "860c5dfcfbcc5ea7e2082e7d499905f7a51b8f70ade9d9fedab7992b27a3419a",
+      "width": 768
+    },
+    "outgoing": {
+      "filename": "Director_H3_Duo01_Shadow_UNAPPROVED_00001-audio.mp4",
+      "fps": 24.0,
+      "frames": 124,
+      "height": 1344,
+      "sha256": "80dc76597bf65d9123b79b9bd0932b0c6206ba10db075e5e94e937945c6e7818",
+      "width": 768
+    }
+  },
+  "limitations": [
+    "One two-shot scene family is NOT calibration for naturalness",
+    "Color/position mismatch across shots is not semantic actor continuity",
+    "Acoustic RMS is not speech detection; quiet can be intentional",
+    "Audiovisual encoder seams may have tiny re-encode differences",
+    "Selection is deterministic but heuristic: this is a candidate, not a validated artistic winner"
+  ],
+  "mode": "DIRECTOR_AUTOMATED_DRAFT_REVIEW_ONLY_NOT_APPROVED",
+  "normalization": "5th-to-95th percentile, within one scene-family candidate grid",
+  "outgoing_pause_policy": "PRESERVE_COMPLETE_HUMAN_APPROVED_WORKING_SHOT1_WITH_ALL_AUDIO",
+  "post_selection_benchmark": {
+    "delta_frames": -6,
+    "human_approved_working_entry_frame": 42,
+    "human_preference_not_overwritten": true,
+    "human_working_preference_never_used_for_scoring": true,
+    "machine_proposal_entry_frame": 36,
+    "status": "POST_SELECTION_COMPARATOR_ONLY"
+  },
+  "reference_to_human_approval_consulted_during_ranking": false,
+  "render_validation": {
+    "audible_pcm_source_matches": [
+      {
+        "decoded_pcm_correlation": 0.99988,
+        "window": "shot1_early"
+      },
+      {
+        "decoded_pcm_correlation": 0.99074,
+        "window": "shot2_response"
+      }
+    ],
+    "audio_alignment": "SOURCE_PCM_CORRESPONDENCE_VERIFIED_TWO_AUDIBLE_WINDOWS_NOT_LIPSYNC_VERIFIED",
+    "audio_stream_count": 1,
+    "fps": 24,
+    "frames": 212,
+    "sha256": "ea037c878a47c179dbdbf98c70ba40a65144d35c7ef20020570f40d46d812195",
+    "source_correspondence_mad": {
+      "shot1_f0": 1.039,
+      "shot1_f100": 1.074,
+      "shot1_f123": 1.092,
+      "shot2_entry": 1.061,
+      "shot2_last": 1.135,
+      "shot2_plus12": 1.079
+    }
+  },
+  "schema": "director-autoeditor-source-bound-audition-v0733",
+  "selection": {
+    "cost_gap": 0.002658,
+    "incoming_entry_frame": 36,
+    "runner_up": 38,
+    "technical_cost": 0.111768
+  },
+  "selector": "DETERMINISTIC_WEIGHTED_TECHNICAL_COST",
+  "weights": {
+    "cross_shot_composition_lab_mad": 0.4,
+    "incoming_after_rms": 0.2,
+    "incoming_before_rms": 0.25,
+    "incoming_local_motion_lab_mad": 0.15
+  }
+}

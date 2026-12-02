@@ -1,0 +1,83 @@
+{
+  "aspect_ratio": "9:16",
+  "authority": {
+    "automatic_h3_generation": false,
+    "final_film_approval": false,
+    "generated_footage_as_h3_visual_conditioning": false,
+    "scene_dna_verified": false
+  },
+  "characters": [
+    {
+      "actor_id": "presenter",
+      "authentic_ref_ids": [
+        "hallway_original_presenter_face.png",
+        "hallway_original_presenter_lowerbody_identity.png",
+        "hallway_original_opening_full.png"
+      ],
+      "role": "presenter asks questions and listens"
+    },
+    {
+      "actor_id": "grandpa",
+      "authentic_ref_ids": [
+        "grandpa_original_face.png",
+        "grandpa_original_full.png",
+        "grandpa_original_upper.png"
+      ],
+      "role": "interview guest who responds at his own pace"
+    }
+  ],
+  "creative_goal": "A coherent presenter-and-Grandpa interview with natural microphone handoffs, human pauses, and believable emotional beats",
+  "fps": 24,
+  "interaction_prop": {
+    "intended_use": "presenter holds and offers the microphone during a conversational exchange",
+    "name": "microphone",
+    "ownership_status": "NOT_INDEPENDENTLY_VERIFIED"
+  },
+  "original_assets": [
+    {
+      "name": "grandpa_original_face.png",
+      "provenance": "HISTORICAL_CHECKPOINT_ORIGINAL_DECLARATION_HASH_VERIFIED_NOT_INDEPENDENT_AUTHENTICITY_PROOF",
+      "sha256": "a1b09001920c914cc5d77c1ff1bd0dcb90738fb25fec8b225cff677d8d7f8834"
+    },
+    {
+      "name": "grandpa_original_full.png",
+      "provenance": "HISTORICAL_CHECKPOINT_ORIGINAL_DECLARATION_HASH_VERIFIED_NOT_INDEPENDENT_AUTHENTICITY_PROOF",
+      "sha256": "fdbc68e0b83ac192cf81a83ef68de8b80cf3ee2926b534a930171eaf57bce225"
+    },
+    {
+      "name": "grandpa_original_upper.png",
+      "provenance": "HISTORICAL_CHECKPOINT_ORIGINAL_DECLARATION_HASH_VERIFIED_NOT_INDEPENDENT_AUTHENTICITY_PROOF",
+      "sha256": "71a7011a08afdc475638413cf611656bbba576dd40ee9bc395eeb9e0ba7ea66e"
+    },
+    {
+      "name": "hallway_original_opening_full.png",
+      "provenance": "HISTORICAL_CHECKPOINT_ORIGINAL_DECLARATION_HASH_VERIFIED_NOT_INDEPENDENT_AUTHENTICITY_PROOF",
+      "sha256": "57b8f82f5ab1c95d5c5e7cd7fe671443d51edce8d0319e8a23497b28356cdab9"
+    },
+    {
+      "name": "hallway_original_presenter_face.png",
+      "provenance": "HISTORICAL_CHECKPOINT_ORIGINAL_DECLARATION_HASH_VERIFIED_NOT_INDEPENDENT_AUTHENTICITY_PROOF",
+      "sha256": "b73ff74d5832ce305f8d4f8ac468d70e3964560f542aff985268503780cbac3d"
+    },
+    {
+      "name": "hallway_original_presenter_lowerbody_identity.png",
+      "provenance": "HISTORICAL_CHECKPOINT_ORIGINAL_DECLARATION_HASH_VERIFIED_NOT_INDEPENDENT_AUTHENTICITY_PROOF",
+      "sha256": "4d4bf3ab13704f0df9c8475abd9800cfcf0d8c019480937241a4b9bcacf4b1a6"
+    }
+  ],
+  "original_scene_anchor": "hallway_original_opening_full.png",
+  "project_id": "hallway-interview-v1",
+  "scene_id": "hallway-interview",
+  "schema": "director-scene-seed-v0735",
+  "setting": "A naturally lit hallway in the original reference material",
+  "title": "Hallway Interview",
+  "tone": "Naturalistic, unforced documentary-style interview, understated reactions and sincere conversational pacing",
+  "working_story_state": {
+    "approved_shot1": "Presenter engages and offers the microphone; the gap is a human-confirmed deliberate conversational pause",
+    "approved_shot2": "Grandpa begins/continues responding with presenter listening",
+    "observed_motion_certification": false,
+    "unfinished_narrative": "Grandpa response and presenter follow-up/reaction; exact spoken dialogue and ending positions remain UNKNOWN",
+    "verified_prop_owner_final_frame": null,
+    "verified_transcript": null
+  }
+}

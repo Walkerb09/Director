@@ -1,0 +1,26 @@
+{
+  "schema": "director-lifecycle-index-v0727",
+  "plan_path": "shot_plan_v0726.json",
+  "plan_sha256": "8c17f4529338f72791207132da60047072d4bc1a413352de84e2c09cc99b4ed8",
+  "observations": [
+    {
+      "id": "shot7_archive",
+      "report_path": "shot7_bridge_v0718.json",
+      "report_sha256": "2eb37b41f01c8241328f47cad9ead802b1cc34cd47f8e5e7e5f33d740ce01eb1",
+      "source_path": "media/shot7_REENCODED_OBSERVATION_ONLY.mp4"
+    },
+    {
+      "id": "shadow02_archive",
+      "report_path": "shadow00002_bridge_v0718.json",
+      "report_sha256": "4459e147b985b32b85d8bed6f596c4146094540062c560bedfd1fb155f7a0e28",
+      "source_path": "media/shadow_00002_OBSERVATION_ONLY.mp4"
+    }
+  ],
+  "bindings": [
+    {
+      "shot_id": "hallway_candid_interview-p02",
+      "observation_id": "shot7_archive",
+      "association_status": "OPERATOR_DECLARED_NOT_VERIFIED"
+    }
+  ]
+}

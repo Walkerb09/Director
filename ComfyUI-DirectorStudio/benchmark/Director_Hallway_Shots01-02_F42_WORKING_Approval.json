@@ -1,0 +1,124 @@
+{
+  "schema": "director-editorial-working-selection-v1",
+  "status": "HUMAN_APPROVED_WORKING_EDIT_IN_CHAT_NOT_FINAL",
+  "approval_scope": "Two-shot working editorial sequence, Option A, not an authorization to generate or change runtime state",
+  "approved_by": "user in this conversation",
+  "selected_option": "A \u2014 Natural breathing room",
+  "story_order": [
+    "Shot 1 \u2014 Presenter question / intentional conversational pause",
+    "Shot 2 \u2014 Grandpa answer / presenter reaction"
+  ],
+  "timeline": [
+    {
+      "shot": "Shot 1",
+      "source_file": "Director_H3_Duo01_Shadow_UNAPPROVED_00001-audio.mp4",
+      "source_sha256": "80dc76597bf65d9123b79b9bd0932b0c6206ba10db075e5e94e937945c6e7818",
+      "source_in_frame": 0,
+      "source_out_exclusive_frame": 124,
+      "timeline_in_frame": 0,
+      "timeline_out_exclusive_frame": 124,
+      "audio": "preserved"
+    },
+    {
+      "shot": "Shot 2",
+      "source_file": "Director_H3_Shot02_GrandpaAnswer_Shadow_UNAPPROVED_00001-audio.mp4",
+      "source_sha256": "860c5dfcfbcc5ea7e2082e7d499905f7a51b8f70ade9d9fedab7992b27a3419a",
+      "source_in_frame": 42,
+      "source_out_exclusive_frame": 124,
+      "timeline_in_frame": 124,
+      "timeline_out_exclusive_frame": 206,
+      "audio": "preserved"
+    }
+  ],
+  "sequence": {
+    "file": "Director_Hallway_Shots01-02_F42_WORKING_Edit.mp4",
+    "sha256": "a91ce16ba7b0bab841bd17d91e58160ebe1ee108d46ca263bfd11315487d800e",
+    "video_frames": 206,
+    "frame_rate": "24/1",
+    "duration_seconds": 8.583333333333334,
+    "audio_codec": "aac",
+    "audio_channels": 2,
+    "width": 768,
+    "height": 1344
+  },
+  "review_intention": {
+    "preserve_shot1_all_frames": true,
+    "preserve_intentional_conversational_pause": true,
+    "avoid_restart_of_dialogue_in_shot2": true
+  },
+  "validation": {
+    "source_frame_correspondence_sample_psnr_db": [
+      {
+        "sample": "shot1_start",
+        "source_frame": 0,
+        "working_frame": 0,
+        "decoded_frame_psnr_db": 43.45,
+        "verified": true
+      },
+      {
+        "sample": "shot1_middle",
+        "source_frame": 80,
+        "working_frame": 80,
+        "decoded_frame_psnr_db": 42.54,
+        "verified": true
+      },
+      {
+        "sample": "shot1_end",
+        "source_frame": 123,
+        "working_frame": 123,
+        "decoded_frame_psnr_db": 42.65,
+        "verified": true
+      },
+      {
+        "sample": "shot2_in_F42",
+        "source_frame": 42,
+        "working_frame": 124,
+        "decoded_frame_psnr_db": 43.45,
+        "verified": true
+      },
+      {
+        "sample": "shot2_middle",
+        "source_frame": 82,
+        "working_frame": 164,
+        "decoded_frame_psnr_db": 42.52,
+        "verified": true
+      },
+      {
+        "sample": "shot2_end",
+        "source_frame": 123,
+        "working_frame": 205,
+        "decoded_frame_psnr_db": 41.55,
+        "verified": true
+      }
+    ],
+    "audio_streams_present_on_both_sources_and_assembly": true,
+    "audio_sample_correlation_windows": [
+      {
+        "segment": "shot1_audible",
+        "decoded_pcm_correlation_window": 0.999,
+        "source_std": 0.12325701117515564,
+        "assembly_std": 0.1216660887002945,
+        "sample_offset": 0
+      },
+      {
+        "segment": "shot2_audible",
+        "decoded_pcm_correlation_window": 1.0,
+        "source_std": 0.19686217606067657,
+        "assembly_std": 0.19627465307712555,
+        "sample_offset": 0
+      }
+    ],
+    "quality_claim": "Frame correspondence verified at six positions; audio streams exist; this is not artistic or lip-sync validation"
+  },
+  "persisted_to_vast": false,
+  "runtime_memory_changed": false,
+  "shot2_capture_job_verified": false,
+  "authorization": {
+    "final_film_approval": false,
+    "automatic_editing": false,
+    "continuity_scene_dna_promotion": false,
+    "H3_generated_visual_conditioning": false,
+    "next_generation": false
+  },
+  "clean_chain": "Generated video is used for editorial output and observation only, never H3 reference conditioning"
+}

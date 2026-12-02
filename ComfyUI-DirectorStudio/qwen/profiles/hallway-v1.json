@@ -1,0 +1,10 @@
+{
+  "schema": "director-scene-profile-v1",
+  "project_id": "hallway-v1",
+  "video_name_prefix": "Director_H3_TEST_Shadow_UNAPPROVED_",
+  "model_id": "Qwen/Qwen3-VL-8B-Instruct",
+  "cast": [
+    {"id": "PRESENTER", "description": "younger adult woman with long wavy dark hair, wearing a black NEW YORK 88 jersey and black shorts"},
+    {"id": "GRANDPA", "description": "older gray-haired man in a gray hoodie, gray sweatpants and white sneakers standing in a hallway"}
+  ]
+}

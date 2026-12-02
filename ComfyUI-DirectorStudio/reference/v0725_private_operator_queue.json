@@ -1,0 +1,209 @@
+{
+  "action_or_dialogue_interruption_unverified": true,
+  "approval_or_selection": "ABSTAIN_NO_VALIDATED_ARTISTIC_POLICY",
+  "authorizations": {
+    "actor_identity_certification": false,
+    "automatic_cut_selection": false,
+    "automatic_editing": false,
+    "continuity_handoff": false,
+    "gesture_certification": false,
+    "h3_generation": false,
+    "h3_visual_conditioning": false,
+    "memory_mutation": false,
+    "performance_certification": false,
+    "production_approval": false,
+    "prop_ownership_certification": false,
+    "scene_dna_verification": false
+  },
+  "calibration_state": "NO_HUMAN_REVIEWS",
+  "families": [
+    {
+      "action_continuity": "UNKNOWN",
+      "artistic_comparison": "ABSTAIN_NOT_CALIBRATED",
+      "audio_review_yes_count_self_reported": {
+        "A": 0,
+        "B": 0
+      },
+      "descriptive_audio_concordance": "NOT_EVALUABLE",
+      "family_id": "Family_01",
+      "measurements": {
+        "A": {
+          "audio_verification": [
+            "SOURCE_SEGMENT_PCM_ALIGNED",
+            "QUIET_CANNOT_VERIFY"
+          ],
+          "clip_sha256": "8426f9ba527e446420bc208c1dfd059a61f19a52b2f2d56dc5efc2deef7ccdff",
+          "measured_sample_jump": 1.3e-05,
+          "metric_interpretation": "SAMPLE_EDGE_METRIC_ONLY_NOT_AN_AUDIBLE_POP",
+          "rms_after_20ms": 0.000552,
+          "rms_before_20ms": 0.00272,
+          "structural_control_in_private_audit_only": "CONTINUOUS_SAME_SOURCE_REFERENCE"
+        },
+        "B": {
+          "audio_verification": [
+            "SOURCE_SEGMENT_PCM_ALIGNED",
+            "QUIET_CANNOT_VERIFY"
+          ],
+          "clip_sha256": "fcbb698ee48ac9f7dc6aaebf61ae6e840a071ed28897340374057969dd43cb75",
+          "measured_sample_jump": 0.172001,
+          "metric_interpretation": "SAMPLE_EDGE_METRIC_ONLY_NOT_AN_AUDIBLE_POP",
+          "rms_after_20ms": 0.00071,
+          "rms_before_20ms": 0.099371,
+          "structural_control_in_private_audit_only": "CONTROLLED_SOURCE_TIME_SKIP"
+        }
+      },
+      "source_sha256": "860119b5c497b2c62fe927b19175706d03a47b15cbca92e194cc6f7a1e9e318b",
+      "speech_or_emotion_understanding": "UNKNOWN",
+      "technical_inspection_order": [
+        "B",
+        "A"
+      ],
+      "technical_order_scope": "WITHIN_THIS_ONE_SOURCE_ONLY",
+      "total_self_reported_reviewers": 0
+    },
+    {
+      "action_continuity": "UNKNOWN",
+      "artistic_comparison": "ABSTAIN_NOT_CALIBRATED",
+      "audio_review_yes_count_self_reported": {
+        "A": 0,
+        "B": 0
+      },
+      "descriptive_audio_concordance": "NOT_EVALUABLE",
+      "family_id": "Family_02",
+      "measurements": {
+        "A": {
+          "audio_verification": [
+            "SOURCE_SEGMENT_PCM_ALIGNED",
+            "SOURCE_SEGMENT_PCM_ALIGNED"
+          ],
+          "clip_sha256": "8418c0caecaa49fb4537e2c9eadb5f2aca4e5de46fee10ab18034d0d2b35cb57",
+          "measured_sample_jump": 6.5e-05,
+          "metric_interpretation": "SAMPLE_EDGE_METRIC_ONLY_NOT_AN_AUDIBLE_POP",
+          "rms_after_20ms": 0.002015,
+          "rms_before_20ms": 0.001592,
+          "structural_control_in_private_audit_only": "CONTINUOUS_SAME_SOURCE_REFERENCE"
+        },
+        "B": {
+          "audio_verification": [
+            "SOURCE_SEGMENT_PCM_ALIGNED",
+            "SOURCE_SEGMENT_PCM_ALIGNED"
+          ],
+          "clip_sha256": "f37e0ec8098119f0fa527bcde0ee63ac8774c31351e4d3a3bbf1cd88c26cec03",
+          "measured_sample_jump": 0.000512,
+          "metric_interpretation": "SAMPLE_EDGE_METRIC_ONLY_NOT_AN_AUDIBLE_POP",
+          "rms_after_20ms": 0.002033,
+          "rms_before_20ms": 0.00165,
+          "structural_control_in_private_audit_only": "CONTROLLED_SOURCE_TIME_SKIP"
+        }
+      },
+      "source_sha256": "d0a3bb3d822fcab4925232661f3ecd79adece6ed0b29735f64788be0b122b80e",
+      "speech_or_emotion_understanding": "UNKNOWN",
+      "technical_inspection_order": [
+        "B",
+        "A"
+      ],
+      "technical_order_scope": "WITHIN_THIS_ONE_SOURCE_ONLY",
+      "total_self_reported_reviewers": 0
+    }
+  ],
+  "generated_footage_allowed_as_H3_visual_input": false,
+  "historical_F66_not_used_as_label": true,
+  "human_review_ledger": {
+    "authorizations": {
+      "actor_identity_certification": false,
+      "automatic_cut_selection": false,
+      "automatic_editing": false,
+      "continuity_handoff": false,
+      "gesture_certification": false,
+      "h3_generation": false,
+      "h3_visual_conditioning": false,
+      "memory_mutation": false,
+      "performance_certification": false,
+      "production_approval": false,
+      "prop_ownership_certification": false,
+      "scene_dna_verification": false
+    },
+    "calibration_status": "NO_HUMAN_REVIEWS",
+    "decision": "ABSTAIN_NO_ARTISTIC_AUTONOMY_EVIDENCE",
+    "families": [
+      {
+        "decisive_A_or_B_votes": 0,
+        "family_id": "Family_01",
+        "notes_not_scored": true,
+        "pair_agreement_descriptive": null,
+        "preference_counts": {
+          "A": 0,
+          "B": 0,
+          "TIE": 0,
+          "UNSURE": 0
+        },
+        "reported_audio_interruption_yes": {
+          "A": 0,
+          "B": 0
+        },
+        "reported_visible_action_interruption_yes": {
+          "A": 0,
+          "B": 0
+        },
+        "review_count_self_reported": 0,
+        "scene_is_one_independent_source": true
+      },
+      {
+        "decisive_A_or_B_votes": 0,
+        "family_id": "Family_02",
+        "notes_not_scored": true,
+        "pair_agreement_descriptive": null,
+        "preference_counts": {
+          "A": 0,
+          "B": 0,
+          "TIE": 0,
+          "UNSURE": 0
+        },
+        "reported_audio_interruption_yes": {
+          "A": 0,
+          "B": 0
+        },
+        "reported_visible_action_interruption_yes": {
+          "A": 0,
+          "B": 0
+        },
+        "review_count_self_reported": 0,
+        "scene_is_one_independent_source": true
+      }
+    ],
+    "human_identity_and_blinding_not_independently_verified": true,
+    "independent_edited_source_families": 0,
+    "mode": "SHADOW_ONLY",
+    "no_generated_frames_to_h3": true,
+    "required_before_artistic_policy": [
+      "independent_human-reviewed multi-shot scenes with audio",
+      "verified scene-level holdout examples",
+      "performance/action annotations matched to exact footage",
+      "out-of-sample validation of editorial preference"
+    ],
+    "review_count_self_reported": 0,
+    "schema": "director-av-calibration-ledger-v0724",
+    "session_id": "e5831a78d207128472a3fec3",
+    "session_sha256": "83e443e25a1abf87cb923a2b8434278bfaccc2a834f59589a9e8268854a56a31",
+    "synthetic_source_time_skip_not_artistic_negative_label": true,
+    "technical_evidence_use": "DESCRIPTIVE_ONLY",
+    "verified_independent_human_labels": 0,
+    "version": "0.7.24",
+    "video_source_families": 2
+  },
+  "human_review_page_stays_blinded": true,
+  "mode": "SHADOW_ONLY",
+  "operational_v075_unchanged": true,
+  "required_for_future_autonomy": [
+    "independent source families with true multi-shot A/V edits",
+    "blind genuine human judgments",
+    "verified audio/gesture/action intervals",
+    "held-out scene-level prediction evaluation"
+  ],
+  "schema": "director-editorial-evidence-queue-v0725",
+  "session_id": "e5831a78d207128472a3fec3",
+  "session_sha256": "83e443e25a1abf87cb923a2b8434278bfaccc2a834f59589a9e8268854a56a31",
+  "unique_source_families": 2,
+  "verified_independent_human_preferences": 0,
+  "version": "0.7.25"
+}

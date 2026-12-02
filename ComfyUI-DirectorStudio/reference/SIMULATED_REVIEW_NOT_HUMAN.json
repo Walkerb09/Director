@@ -1,0 +1,60 @@
+{
+  "schema": "director-working-review-v0728",
+  "review_id": "simulation01",
+  "shot_id": "hallway_candid_interview-p02",
+  "observation_id": "shot7_archive",
+  "plan_sha256": "8c17f4529338f72791207132da60047072d4bc1a413352de84e2c09cc99b4ed8",
+  "lifecycle_index_sha256": "1acf10fd9046b71209f108d9fd7d81d1add954be5dbbf704ace88892ad976465",
+  "source_sha256": "c9078b86e8e4bcb25e4cafc112fe8f44affdc9f33168ec0ed8c054fe103e18b2",
+  "report_sha256": "2eb37b41f01c8241328f47cad9ead802b1cc34cd47f8e5e7e5f33d740ce01eb1",
+  "reviewer_claim": "TEST_FIXTURE",
+  "reviewer_label": "SYNTHETIC_TEST_NOT_A_REVIEWER",
+  "review_method": "DIRECT_PLAYBACK_ASSERTED_NOT_INDEPENDENTLY_VERIFIED",
+  "decision": "ACCEPT_WORKING",
+  "shot_membership_assertion": "ASSERTED_BY_REVIEWER",
+  "selected_frame_range": [
+    42,
+    63
+  ],
+  "facts": {
+    "last_visible_action": {
+      "status": "UNKNOWN",
+      "text": null
+    },
+    "ending_positions": {
+      "status": "UNKNOWN",
+      "text": null
+    },
+    "ending_facing": {
+      "status": "UNKNOWN",
+      "text": null
+    },
+    "expression_state": {
+      "status": "UNKNOWN",
+      "text": null
+    },
+    "prop_state": {
+      "status": "UNKNOWN",
+      "text": null
+    },
+    "lighting_state": {
+      "status": "UNKNOWN",
+      "text": null
+    }
+  },
+  "scope": "HUMAN_WORKING_ONLY_NOT_FINAL",
+  "authority": {
+    "h3_generation": false,
+    "h3_visual_conditioning": false,
+    "automatic_editing": false,
+    "automatic_cut_selection": false,
+    "continuity_handoff": false,
+    "memory_mutation": false,
+    "production_approval": false,
+    "performance_certification": false,
+    "scene_dna_verification": false,
+    "actor_identity_certification": false,
+    "prop_ownership_certification": false,
+    "gesture_certification": false
+  }
+}

@@ -1,0 +1,128 @@
+{
+ "cases": {
+  "two_same_plane": {
+   "start": [
+    {
+     "who": "Maya",
+     "x": 0.3,
+     "y": 0.6,
+     "posture": "standing",
+     "facing": "other"
+    },
+    {
+     "who": "Grandpa",
+     "x": 0.7,
+     "y": 0.6,
+     "posture": "sitting",
+     "facing": "other",
+     "on": "the bench"
+    }
+   ]
+  },
+  "one_behind": {
+   "start": [
+    {
+     "who": "Maya",
+     "x": 0.45,
+     "y": 0.85,
+     "posture": "standing",
+     "facing": "camera"
+    },
+    {
+     "who": "Grandpa",
+     "x": 0.55,
+     "y": 0.4,
+     "posture": "standing",
+     "facing": "away"
+    }
+   ],
+   "end": [
+    {
+     "who": "Maya",
+     "x": 0.2,
+     "y": 0.6,
+     "posture": "walking",
+     "facing": "left"
+    }
+   ]
+  },
+  "one_person": {
+   "start": [
+    {
+     "who": "Maya",
+     "x": 0.85,
+     "y": 0.5,
+     "posture": "leaning",
+     "facing": "right",
+     "on": "the wall"
+    }
+   ]
+  }
+ },
+ "expect": {
+  "two_same_plane": {
+   "h3": [
+    "At the start, Maya stands on the left of the frame, in the middle of the room, facing Grandpa; Grandpa sits on the bench, on the right of the frame, in the middle of the room, facing Maya. From left to right across the frame: Maya, then Grandpa. They are side by side at the same distance from the camera, the same size in the frame, a few steps apart.",
+    ""
+   ],
+   "qwen": "THE DIRECTOR SET WHERE EVERYONE IS (exact; write the shot from it): At the start, Maya stands on the left of the frame, in the middle of the room, facing Grandpa; Grandpa sits on the bench, on the right of the frame, in the middle of the room, facing Maya. From left to right across the frame: Maya, then Grandpa. They are side by side at the same distance from the camera, the same size in the frame, a few steps apart. Begin the shot with everyone exactly there. These spots are added to the video prompt word for word on their own, so don't spell them out again (no \"on the left of the frame, in the foreground\"): spend your words on what happens, the movement, the acting and the lines.",
+   "rel": "From left to right across the frame: Maya, then Grandpa. They are side by side at the same distance from the camera, the same size in the frame, a few steps apart."
+  },
+  "one_behind": {
+   "h3": [
+    "At the start, Maya stands just left of the center of the frame, in the foreground, close to the camera, facing the camera; Grandpa stands just right of the center of the frame, in the middle of the room, with his back to the camera, facing straight away from it: the camera is directly behind his head, so we see the back of his head and his back, not his face. From left to right across the frame: Maya, then Grandpa. Maya is closer to the camera and bigger in the frame; Grandpa is partly behind Maya, still clearly visible beside her, and smaller in the frame. They are a few steps apart.",
+    "By the end, Maya walks on the left of the frame, in the middle of the room, turned to the side, in profile, looking toward the left of the frame, so we see the side of her face. Maya is on the left side of the frame, close to its left edge, not in the middle; the right part of the frame is open, showing only the room."
+   ],
+   "qwen": "THE DIRECTOR SET WHERE EVERYONE IS (exact; write the shot from it): At the start, Maya stands just left of the center of the frame, in the foreground, close to the camera, facing the camera; Grandpa stands just right of the center of the frame, in the middle of the room, with his back to the camera, facing straight away from it: the camera is directly behind his head, so we see the back of his head and his back, not his face. From left to right across the frame: Maya, then Grandpa. Maya is closer to the camera and bigger in the frame; Grandpa is partly behind Maya, still clearly visible beside her, and smaller in the frame. They are a few steps apart. By the end, Maya walks on the left of the frame, in the middle of the room, turned to the side, in profile, looking toward the left of the frame, so we see the side of her face. Maya is on the left side of the frame, close to its left edge, not in the middle; the right part of the frame is open, showing only the room. Begin the shot with everyone exactly there. Write the movement that gets everyone to where they are by the end. These spots are added to the video prompt word for word on their own, so don't spell them out again (no \"on the left of the frame, in the foreground\"): spend your words on what happens, the movement, the acting and the lines.",
+   "rel": "From left to right across the frame: Maya, then Grandpa. Maya is closer to the camera and bigger in the frame; Grandpa is partly behind Maya, still clearly visible beside her, and smaller in the frame."
+  },
+  "one_person": {
+   "h3": [
+    "At the start, Maya leans against the wall, on the far right of the frame, in the middle of the room, turned to the side, in profile, looking toward the right of the frame, so we see the side of her face. Maya is on the right side of the frame, close to its right edge, not in the middle; the left part of the frame is open, showing only the room.",
+    ""
+   ],
+   "qwen": "THE DIRECTOR SET WHERE EVERYONE IS (exact; write the shot from it): At the start, Maya leans against the wall, on the far right of the frame, in the middle of the room, turned to the side, in profile, looking toward the right of the frame, so we see the side of her face. Maya is on the right side of the frame, close to its right edge, not in the middle; the left part of the frame is open, showing only the room. Begin the shot with everyone exactly there. These spots are added to the video prompt word for word on their own, so don't spell them out again (no \"on the left of the frame, in the foreground\"): spend your words on what happens, the movement, the acting and the lines.",
+   "rel": ""
+  },
+  "enter": "Grandpa is not in the frame when the shot begins: he is off-screen, to the right of the frame. Shortly after the shot begins, he walks into the frame from the right edge of the frame, while the camera stays where it is. He is a different person from Maya, who stays in the frame. He stops on the right of the frame, beside Maya, so both of them are fully in the frame.",
+  "from_text": {
+   "start": [
+    {
+     "who": "Maya",
+     "x": 0.25,
+     "y": 0.7,
+     "posture": "sitting",
+     "facing": "other",
+     "on": "on the bed"
+    },
+    {
+     "who": "Grandpa",
+     "x": 0.7,
+     "y": 0.7,
+     "posture": "walking",
+     "facing": "other"
+    }
+   ],
+   "known": {
+    "Maya": [
+     "posture",
+     "on",
+     "side"
+    ],
+    "Grandpa": [
+     "posture"
+    ]
+   },
+   "vague": [
+    "Grandpa"
+   ]
+  },
+  "enters_text": [
+   {
+    "who": "Grandpa",
+    "from": "right",
+    "when": null
+   }
+  ]
+ }
+}

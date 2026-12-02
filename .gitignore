@@ -1,0 +1,15 @@
+# Never commit these: your photos and videos, generated takes, keys, Python caches
+__pycache__/
+*.pyc
+.env
+*.env
+*.mp4
+*.mov
+*.webm
+*.wav
+ComfyUI-DirectorStudio/originals/
+ComfyUI-DirectorStudio/media/
+ComfyUI-DirectorStudio/reference/media/
+ComfyUI-DirectorStudio/reference/studio_media/
+ComfyUI-DirectorStudio/reference/live_vast_truth/
+projects/

@@ -1,0 +1,72 @@
+{
+  "schema": "director-postshot-editorial-bridge-shadow-v0718",
+  "version": "0.7.18",
+  "mode": "SHADOW_ONLY",
+  "input_binding_status": "UNVERIFIED_EXTERNAL_OBSERVATION_ONLY",
+  "source": {
+    "sha256": "576fe1a136cb31863c93cb65c3063c32834e16c9b9b648508f360c4d0db608e8",
+    "frame_count": 124,
+    "fps": 24.0,
+    "dimensions": [
+      768,
+      1344
+    ],
+    "source_class": "UNVERIFIED_EXTERNAL_OBSERVATION_ONLY",
+    "h3_visual_reference_eligible": false
+  },
+  "evidence_provenance": {
+    "postshot_sha256": null,
+    "cut_provenance": "OPERATOR_DECLARED_UNVERIFIED_CANDIDATES"
+  },
+  "cut_barriers": {
+    "frames": [
+      101
+    ],
+    "status": "CANDIDATE_ONLY_NOT_VERIFIED_EDITORIAL_INTENT",
+    "empty_list_does_not_prove_uncut_footage": false,
+    "no_cross_cut_motion_inference": true
+  },
+  "technical_report": {
+    "relative_path": "technical_review_v0712/external_editorial_review.json",
+    "sha256": "f45abb397056df540e9fc62fd82526cf0c97f6ea7e451985c7d6b8953f9184ad",
+    "review_contact_sha256": "025ddacc8ec14e8118c3129fcacefcd1761935e48d3d8ac32c0ab31b9059b7b5",
+    "candidate_segment_count": 2
+  },
+  "semantics": {
+    "gesture": "UNKNOWN",
+    "actor_identity": "UNKNOWN",
+    "microphone_holder": "UNKNOWN",
+    "naturalness": "UNKNOWN",
+    "emotion_arc": "UNKNOWN",
+    "audio_timing": "UNKNOWN",
+    "performance_interruptions": "UNKNOWN"
+  },
+  "decision": "REVIEW_CANDIDATES_ONLY_NO_AUTOMATIC_EDIT",
+  "authorizations": {
+    "actor_identity_certification": false,
+    "automatic_cut_selection": false,
+    "automatic_editing": false,
+    "continuity_handoff": false,
+    "director_memory_changed": false,
+    "gesture_certification": false,
+    "h3_generation": false,
+    "h3_visual_conditioning": false,
+    "memory_mutation": false,
+    "performance_certification": false,
+    "production_approval": false,
+    "production_director_changed": false,
+    "production_integration": false,
+    "prop_ownership_certification": false,
+    "scene_dna_verification": false,
+    "scene_dna_verified": false,
+    "verified_scene_dna": false
+  },
+  "integration": "READ_ONLY_POSTSHOT_ADAPTER_NOT_ATTACHED_TO_V075_WORKER",
+  "limitations": [
+    "A matching SHA establishes bytes, not semantic truth",
+    "Reported cut barriers are candidate discontinuities, not editorial decisions",
+    "V0.7.12 technical still rankings are not acting or cut quality scores",
+    "This has not been tested as part of live V0.7.5 dispatch",
+    "Generated review material never enters H3 visual conditioning"
+  ]
+}

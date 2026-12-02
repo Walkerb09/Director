@@ -1,0 +1,82 @@
+{
+  "aspect_ratio": "9:16",
+  "assets": [
+    {
+      "asset_id": "presenter_original_video",
+      "filename": "girl_r2v_ref_5s.mp4",
+      "kind": "AUTHENTIC_ORIGINAL_VIDEO",
+      "provenance": "CHECKPOINT_RECORDED_ORIGINAL_NOT_RUNTIME_VERIFIED",
+      "sha256": "f200bfd738788545e03dfe71078050744b21e1b44db0aaba68921502bf395444"
+    },
+    {
+      "asset_id": "presenter_face",
+      "filename": "hallway_original_presenter_face.png",
+      "kind": "AUTHENTIC_ORIGINAL_STILL",
+      "provenance": "CHECKPOINT_RECORDED_ORIGINAL_NOT_RUNTIME_VERIFIED",
+      "sha256": "b73ff74d5832ce305f8d4f8ac468d70e3964560f542aff985268503780cbac3d"
+    },
+    {
+      "asset_id": "hallway_original",
+      "filename": "hallway_original_opening_full.png",
+      "kind": "AUTHENTIC_ORIGINAL_STILL",
+      "provenance": "CHECKPOINT_RECORDED_ORIGINAL_NOT_RUNTIME_VERIFIED",
+      "sha256": "57b8f82f5ab1c95d5c5e7cd7fe671443d51edce8d0319e8a23497b28356cdab9"
+    },
+    {
+      "asset_id": "grandpa_photo",
+      "filename": "grandpa_authentic.jpg",
+      "kind": "AUTHENTIC_ORIGINAL_STILL",
+      "provenance": "CHECKPOINT_RECORDED_ORIGINAL_NOT_RUNTIME_VERIFIED",
+      "sha256": "f07d09a71cdce5b6520923a0769484c947683fe3467237b3dfefa3efba8a2ce3"
+    },
+    {
+      "asset_id": "grandpa_full",
+      "filename": "grandpa_original_full.png",
+      "kind": "AUTHENTIC_ORIGINAL_STILL",
+      "provenance": "CHECKPOINT_RECORDED_ORIGINAL_NOT_RUNTIME_VERIFIED",
+      "sha256": "fdbc68e0b83ac192cf81a83ef68de8b80cf3ee2926b534a930171eaf57bce225"
+    }
+  ],
+  "cast": [
+    {
+      "actor_id": "presenter",
+      "authentic_ref_ids": [
+        "presenter_original_video",
+        "presenter_face",
+        "hallway_original"
+      ],
+      "role": "presenter"
+    },
+    {
+      "actor_id": "grandpa",
+      "authentic_ref_ids": [
+        "grandpa_photo",
+        "grandpa_full"
+      ],
+      "role": "interview guest"
+    }
+  ],
+  "creative_goal": "A relaxed, gently humorous interview between a presenter and Grandpa, with natural spontaneous interaction and an unforced closing beat.",
+  "emotional_arc": [
+    "Curiosity and easy rapport",
+    "Warm engagement",
+    "A natural, playful close"
+  ],
+  "fps": 24,
+  "historical_working_cut": {
+    "entry_frame": 66,
+    "shot": 9,
+    "status": "HUMAN_WORKING_NOT_FINAL"
+  },
+  "interaction_prop": {
+    "intended_use": "A presenter offers the microphone toward the interview guest without requiring a precise handoff.",
+    "name": "microphone",
+    "observed_owner": "UNKNOWN"
+  },
+  "prior_v0725_evidence_sha256": "3ebeacc44a7e848572c94367d77b1795fb3555e84b3785647537303a545cf1a6",
+  "requested_shots": 4,
+  "scene_id": "hallway_candid_interview",
+  "schema": "director-creative-brief-v0726",
+  "setting": "Hallway conversation",
+  "tone": "Candid, warm, natural light, understated expressions"
+}

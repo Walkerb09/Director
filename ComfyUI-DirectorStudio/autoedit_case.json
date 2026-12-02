@@ -1,0 +1,21 @@
+{
+  "schema": "director-edit-case-v0733",
+  "scene_id": "hallway-interview-working-two-shot",
+  "outgoing": {
+    "filename": "Director_H3_Duo01_Shadow_UNAPPROVED_00001-audio.mp4",
+    "sha256": "80dc76597bf65d9123b79b9bd0932b0c6206ba10db075e5e94e937945c6e7818",
+    "source_class": "H3_GENERATED_OBSERVATION_AND_EDITORIAL_ONLY",
+    "retain_all_frames": true,
+    "human_working_status": "SHOT1_APPROVED_WORKING_NOT_FINAL"
+  },
+  "incoming": {
+    "filename": "Director_H3_Shot02_GrandpaAnswer_Shadow_UNAPPROVED_00001-audio.mp4",
+    "sha256": "860c5dfcfbcc5ea7e2082e7d499905f7a51b8f70ade9d9fedab7992b27a3419a",
+    "source_class": "H3_GENERATED_OBSERVATION_AND_EDITORIAL_ONLY"
+  },
+  "candidate_policy": {"start": 24, "stop_exclusive": 68, "step": 2},
+  "internal_candidate_barriers_outgoing": [],
+  "internal_candidate_barriers_incoming": [],
+  "benchmark_not_in_case_by_design": true,
+  "no_generated_video_visual_conditioning_for_h3": true
+}

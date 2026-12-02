@@ -1,0 +1,261 @@
+{
+  "actor_count": 2,
+  "aspect_ratio": "9:16",
+  "authentic_source_declarations": [
+    {
+      "asset_id": "presenter_original_video",
+      "provenance": "CHECKPOINT_RECORDED_ORIGINAL_NOT_RUNTIME_VERIFIED",
+      "sha256": "f200bfd738788545e03dfe71078050744b21e1b44db0aaba68921502bf395444"
+    },
+    {
+      "asset_id": "presenter_face",
+      "provenance": "CHECKPOINT_RECORDED_ORIGINAL_NOT_RUNTIME_VERIFIED",
+      "sha256": "b73ff74d5832ce305f8d4f8ac468d70e3964560f542aff985268503780cbac3d"
+    },
+    {
+      "asset_id": "hallway_original",
+      "provenance": "CHECKPOINT_RECORDED_ORIGINAL_NOT_RUNTIME_VERIFIED",
+      "sha256": "57b8f82f5ab1c95d5c5e7cd7fe671443d51edce8d0319e8a23497b28356cdab9"
+    },
+    {
+      "asset_id": "grandpa_photo",
+      "provenance": "CHECKPOINT_RECORDED_ORIGINAL_NOT_RUNTIME_VERIFIED",
+      "sha256": "f07d09a71cdce5b6520923a0769484c947683fe3467237b3dfefa3efba8a2ce3"
+    },
+    {
+      "asset_id": "grandpa_full",
+      "provenance": "CHECKPOINT_RECORDED_ORIGINAL_NOT_RUNTIME_VERIFIED",
+      "sha256": "fdbc68e0b83ac192cf81a83ef68de8b80cf3ee2926b534a930171eaf57bce225"
+    }
+  ],
+  "authority": {
+    "actor_identity_certification": false,
+    "automatic_cut_selection": false,
+    "automatic_editing": false,
+    "continuity_handoff": false,
+    "draft_creative_shot_plan": true,
+    "gesture_certification": false,
+    "h3_generation": false,
+    "h3_visual_conditioning": false,
+    "memory_mutation": false,
+    "performance_certification": false,
+    "production_approval": false,
+    "prop_ownership_certification": false,
+    "scene_dna_verification": false,
+    "technical_review_prioritization": true
+  },
+  "brief_sha256": "7f5e72077cd7eed6e7b916c292d12c0cd0271fbbd26209f50e8c178ca5e5fbbb",
+  "creative_autonomy": "PROPOSE_VARIATIONS_WITHOUT_EXECUTION",
+  "creative_goal": "A relaxed, gently humorous interview between a presenter and Grandpa, with natural spontaneous interaction and an unforced closing beat.",
+  "creative_review_checkpoint": {
+    "question": "Does proposed coverage serve the scene objective without scripted-looking gestures?",
+    "status": "PROPOSAL_REQUIRES_VISUAL_FEASIBILITY_AND_PERFORMANCE_VALIDATION"
+  },
+  "editorial_technical_review": [
+    {
+      "automatic_editorial_winner": "ABSTAIN",
+      "family_id": "Family_01",
+      "first_inspect_for_audio_sample_edge_only": "B",
+      "independent_human_preference": "NOT_AVAILABLE",
+      "recommendation": "INSPECT_BOUNDARY_AUDIO;DO_NOT_AUTO_REJECT_OR_SELECT",
+      "sample_jump_values": {
+        "A": 1.3e-05,
+        "B": 0.172001
+      }
+    },
+    {
+      "automatic_editorial_winner": "ABSTAIN",
+      "family_id": "Family_02",
+      "first_inspect_for_audio_sample_edge_only": "B",
+      "independent_human_preference": "NOT_AVAILABLE",
+      "recommendation": "INSPECT_BOUNDARY_AUDIO;DO_NOT_AUTO_REJECT_OR_SELECT",
+      "sample_jump_values": {
+        "A": 6.5e-05,
+        "B": 0.000512
+      }
+    }
+  ],
+  "fps": 24,
+  "generated_footage_roles": [
+    "OBSERVATION",
+    "EDITORIAL_PREVIEW",
+    "NONVISUAL_CANDIDATE_METADATA_ONLY"
+  ],
+  "h3_generation_candidate_only": true,
+  "historical_working_cut_preserved": {
+    "entry_frame": 66,
+    "shot": 9,
+    "status": "HUMAN_WORKING_NOT_FINAL"
+  },
+  "mode": "SHADOW_ONLY",
+  "next_state": "AWAIT_SHOT_FEASIBILITY_REVIEW_OR_GENUINE_EDIT_CALIBRATION;NO_AUTOMATIC_GENERATION",
+  "operational_baseline": "V0.7.5_UNMODIFIED",
+  "planning_basis": "RULE_BASED_COVERAGE_HEURISTICS_NOT_MODEL_FILM_JUDGMENT",
+  "prior_v0725_evidence_sha256": "3ebeacc44a7e848572c94367d77b1795fb3555e84b3785647537303a545cf1a6",
+  "provenance_rule": "NEVER_ROUTE_GENERATED_IMAGES_OR_VIDEOS_TO_H3_VISUAL_INPUT",
+  "runtime_asset_integrity": {
+    "all_declared_bytes_match": false,
+    "note": "Checkpoint recorded hashes; runtime source files were not supplied.",
+    "performed": false
+  },
+  "scene_dna_truth": "UNKNOWN_UNLESS_INDEPENDENTLY_VERIFIED",
+  "scene_id": "hallway_candid_interview",
+  "scene_setting": "Hallway conversation",
+  "schema": "director-creative-policy-v0726",
+  "shots": [
+    {
+      "acceptance_policy": "REVIEW_BEFORE_PROMOTION;UNKNOWN_PERFORMANCE_IS_NOT_SUCCESS",
+      "camera_policy": "Prefer stable, naturalistic framing; small movement only when identity and spatial clarity remain readable.",
+      "candidate_cut_criterion": "Look for a completed action or legible pause. Cut timing unverified until actual footage is reviewed.",
+      "candidate_h3_direction_not_executed": "Create a single naturalistic 9:16 cinematic shot in Hallway conversation. Creative objective: A relaxed, gently humorous interview between a presenter and Grandpa, with natural spontaneous interaction and an unforced closing beat. Tone: Candid, warm, natural light, understated expressions. This shot proposes a balanced two-person composition. Performance: Let their spatial relationship and attention read clearly. The intended emotional beat is Curiosity and easy rapport. Favor understated spontaneous expressions, authentic identity and lighting continuity over forced gestures. End on a clear, natural, analyzer-readable moment without freezing. Use authenticated original visual sources ONLY; never condition on earlier H3-generated frames, even from an approved edit.",
+      "composition_proposal": "A balanced two-person composition",
+      "conditioning_source_policy": "AUTHENTIC_ORIGINALS_ONLY_REQUIRE_RUNTIME_SHA_VERIFICATION",
+      "creative_emotional_intent": "Curiosity and easy rapport",
+      "duration_target_seconds": 4,
+      "ending_directive": "Keep faces, actor positions and any relevant prop visible if natural; finish on a legible action state without freezing.",
+      "h3_executable": false,
+      "narrative_beat": "ESTABLISH",
+      "never_use_generated_previous_frame_or_clip_as_reference": true,
+      "observed_gesture": null,
+      "observer_evidence_requirements": [
+        "actor_presence",
+        "shot_cut_barriers",
+        "independent_actor_motion_when_available",
+        "ending_facing_if_verified",
+        "prop_visibility_without_inferred_owner"
+      ],
+      "performance_direction_proposal": "Let their spatial relationship and attention read clearly.",
+      "planned_output_frames": 96,
+      "proposal_only": true,
+      "shot_id": "hallway_candid_interview-p01",
+      "source_reference_ids_by_actor": {
+        "grandpa": [
+          "grandpa_photo",
+          "grandpa_full"
+        ],
+        "presenter": [
+          "presenter_original_video",
+          "presenter_face",
+          "hallway_original"
+        ]
+      },
+      "verified_continuity_handoff": null
+    },
+    {
+      "acceptance_policy": "REVIEW_BEFORE_PROMOTION;UNKNOWN_PERFORMANCE_IS_NOT_SUCCESS",
+      "camera_policy": "Prefer stable, naturalistic framing; small movement only when identity and spatial clarity remain readable.",
+      "candidate_cut_criterion": "Look for a completed action or legible pause. Cut timing unverified until actual footage is reviewed.",
+      "candidate_h3_direction_not_executed": "Create a single naturalistic 9:16 cinematic shot in Hallway conversation. Creative objective: A relaxed, gently humorous interview between a presenter and Grandpa, with natural spontaneous interaction and an unforced closing beat. Tone: Candid, warm, natural light, understated expressions. This shot proposes a closer shared interaction. Performance: Creative intent: introduce the prop interaction without asserting who held the prop in observed footage. One naturally timed movement at most. The intended emotional beat is Warm engagement. Favor understated spontaneous expressions, authentic identity and lighting continuity over forced gestures. End on a clear, natural, analyzer-readable moment without freezing. Use authenticated original visual sources ONLY; never condition on earlier H3-generated frames, even from an approved edit.",
+      "composition_proposal": "A closer shared interaction",
+      "conditioning_source_policy": "AUTHENTIC_ORIGINALS_ONLY_REQUIRE_RUNTIME_SHA_VERIFICATION",
+      "creative_emotional_intent": "Warm engagement",
+      "duration_target_seconds": 4,
+      "ending_directive": "Keep faces, actor positions and any relevant prop visible if natural; finish on a legible action state without freezing.",
+      "h3_executable": false,
+      "narrative_beat": "ENGAGE",
+      "never_use_generated_previous_frame_or_clip_as_reference": true,
+      "observed_gesture": null,
+      "observer_evidence_requirements": [
+        "actor_presence",
+        "shot_cut_barriers",
+        "independent_actor_motion_when_available",
+        "ending_facing_if_verified",
+        "prop_visibility_without_inferred_owner"
+      ],
+      "performance_direction_proposal": "Creative intent: introduce the prop interaction without asserting who held the prop in observed footage. One naturally timed movement at most.",
+      "planned_output_frames": 96,
+      "proposal_only": true,
+      "shot_id": "hallway_candid_interview-p02",
+      "source_reference_ids_by_actor": {
+        "grandpa": [
+          "grandpa_photo",
+          "grandpa_full"
+        ],
+        "presenter": [
+          "presenter_original_video",
+          "presenter_face",
+          "hallway_original"
+        ]
+      },
+      "verified_continuity_handoff": null
+    },
+    {
+      "acceptance_policy": "REVIEW_BEFORE_PROMOTION;UNKNOWN_PERFORMANCE_IS_NOT_SUCCESS",
+      "camera_policy": "Prefer stable, naturalistic framing; small movement only when identity and spatial clarity remain readable.",
+      "candidate_cut_criterion": "Look for a completed action or legible pause. Cut timing unverified until actual footage is reviewed.",
+      "candidate_h3_direction_not_executed": "Create a single naturalistic 9:16 cinematic shot in Hallway conversation. Creative objective: A relaxed, gently humorous interview between a presenter and Grandpa, with natural spontaneous interaction and an unforced closing beat. Tone: Candid, warm, natural light, understated expressions. This shot proposes a response-focused composition. Performance: Give the responding actor room to react spontaneously; do not mandate a nod. The intended emotional beat is Warm engagement. Favor understated spontaneous expressions, authentic identity and lighting continuity over forced gestures. End on a clear, natural, analyzer-readable moment without freezing. Use authenticated original visual sources ONLY; never condition on earlier H3-generated frames, even from an approved edit.",
+      "composition_proposal": "A response-focused composition",
+      "conditioning_source_policy": "AUTHENTIC_ORIGINALS_ONLY_REQUIRE_RUNTIME_SHA_VERIFICATION",
+      "creative_emotional_intent": "Warm engagement",
+      "duration_target_seconds": 4,
+      "ending_directive": "Keep faces, actor positions and any relevant prop visible if natural; finish on a legible action state without freezing.",
+      "h3_executable": false,
+      "narrative_beat": "REACT",
+      "never_use_generated_previous_frame_or_clip_as_reference": true,
+      "observed_gesture": null,
+      "observer_evidence_requirements": [
+        "actor_presence",
+        "shot_cut_barriers",
+        "independent_actor_motion_when_available",
+        "ending_facing_if_verified",
+        "prop_visibility_without_inferred_owner"
+      ],
+      "performance_direction_proposal": "Give the responding actor room to react spontaneously; do not mandate a nod.",
+      "planned_output_frames": 96,
+      "proposal_only": true,
+      "shot_id": "hallway_candid_interview-p03",
+      "source_reference_ids_by_actor": {
+        "grandpa": [
+          "grandpa_photo",
+          "grandpa_full"
+        ],
+        "presenter": [
+          "presenter_original_video",
+          "presenter_face",
+          "hallway_original"
+        ]
+      },
+      "verified_continuity_handoff": null
+    },
+    {
+      "acceptance_policy": "REVIEW_BEFORE_PROMOTION;UNKNOWN_PERFORMANCE_IS_NOT_SUCCESS",
+      "camera_policy": "Prefer stable, naturalistic framing; small movement only when identity and spatial clarity remain readable.",
+      "candidate_cut_criterion": "Look for a completed action or legible pause. Cut timing unverified until actual footage is reviewed.",
+      "candidate_h3_direction_not_executed": "Create a single naturalistic 9:16 cinematic shot in Hallway conversation. Creative objective: A relaxed, gently humorous interview between a presenter and Grandpa, with natural spontaneous interaction and an unforced closing beat. Tone: Candid, warm, natural light, understated expressions. This shot proposes a readable two-person closing composition. Performance: Allow a small natural change in attention and a stable, non-frozen ending. The intended emotional beat is A natural, playful close. Favor understated spontaneous expressions, authentic identity and lighting continuity over forced gestures. End on a clear, natural, analyzer-readable moment without freezing. Use authenticated original visual sources ONLY; never condition on earlier H3-generated frames, even from an approved edit.",
+      "composition_proposal": "A readable two-person closing composition",
+      "conditioning_source_policy": "AUTHENTIC_ORIGINALS_ONLY_REQUIRE_RUNTIME_SHA_VERIFICATION",
+      "creative_emotional_intent": "A natural, playful close",
+      "duration_target_seconds": 4,
+      "ending_directive": "Keep faces, actor positions and any relevant prop visible if natural; finish on a legible action state without freezing.",
+      "h3_executable": false,
+      "narrative_beat": "RESOLVE",
+      "never_use_generated_previous_frame_or_clip_as_reference": true,
+      "observed_gesture": null,
+      "observer_evidence_requirements": [
+        "actor_presence",
+        "shot_cut_barriers",
+        "independent_actor_motion_when_available",
+        "ending_facing_if_verified",
+        "prop_visibility_without_inferred_owner"
+      ],
+      "performance_direction_proposal": "Allow a small natural change in attention and a stable, non-frozen ending.",
+      "planned_output_frames": 96,
+      "proposal_only": true,
+      "shot_id": "hallway_candid_interview-p04",
+      "source_reference_ids_by_actor": {
+        "grandpa": [
+          "grandpa_photo",
+          "grandpa_full"
+        ],
+        "presenter": [
+          "presenter_original_video",
+          "presenter_face",
+          "hallway_original"
+        ]
+      },
+      "verified_continuity_handoff": null
+    }
+  ],
+  "tone": "Candid, warm, natural light, understated expressions",
+  "version": "0.7.26"
+}

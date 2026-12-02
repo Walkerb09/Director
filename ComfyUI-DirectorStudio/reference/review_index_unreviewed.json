@@ -1,0 +1,6 @@
+{
+  "schema": "director-review-index-v0728",
+  "lifecycle_index_path": "lifecycle_index_demo_link.json",
+  "lifecycle_index_sha256": "1acf10fd9046b71209f108d9fd7d81d1add954be5dbbf704ace88892ad976465",
+  "reviews": []
+}
