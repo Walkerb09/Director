@@ -5806,8 +5806,15 @@ class Studio:
 
     def set_trim(self, shot, take, cut_in, cut_out):
         st = self.state(); t = self._take(st, shot, take)
-        n = t['frames'] or FMT['frames']
-        if not (0 <= cut_in < cut_out <= n): raise StudioError('TRIM_OUT_OF_RANGE')
+        n = int(t['frames'] or 0)                                       # ✎ V0.9.111 the take's REAL length: the file header's count and
+        try: n = max(n, int(self._analysis(t).get('frames') or 0))      # the analysis' count can differ; the editor goes by the larger
+        except Exception: pass
+        n = n or FMT['frames']
+        try: cut_in, cut_out = int(cut_in), int(cut_out)
+        except (TypeError, ValueError): raise StudioError('TRIM_NOT_FRAME_NUMBERS')
+        cut_in, cut_out = max(0, cut_in), min(n, cut_out)               # past the last frame = the last frame
+        if cut_in >= cut_out:
+            raise StudioError(f'TRIM_OUT_OF_RANGE: the start F{cut_in} is not before the end F{cut_out} (the take has frames 0–{n - 1})')
         if cut_out - cut_in < 24: raise StudioError('TRIM_AT_LEAST_1_SECOND: a clip in the movie needs at least 24 frames (1 s)')   # what the render needs
         learn = None
         if st['settings'].get('learn', True):
@@ -6055,9 +6062,10 @@ class Studio:
             pmode = (next((q for q in st['shots'][c['shot']]['plans'] if q['take'] == c['take']), {}) or {})
             # your trim (clipped to the clean part); shorter than 1 s it can't be rendered: the Director's own cut is used instead
             tr = st['trims'].get(key) if not (extra_in and (c['shot'], c['take']) in extra_in) else None
-            if tr and min(hi, tr['out']) - max(lo, tr['in']) < 24:
+            whole = int(a.get('frames') or c['t'].get('frames') or hi)          # ✎ V0.9.111 your trim may use the WHOLE take
+            if tr and min(whole, tr['out']) - max(0, tr['in']) < 24:
                 self.timeline_problems = getattr(self, 'timeline_problems', []) + [
-                    f"Shot {c['shot']} take {c['take']}: your trim is shorter than 1 s (after the take's unusable start/end), so the Director's own cut is used; trim it again"]
+                    f"Shot {c['shot']} take {c['take']}: your trim is shorter than 1 s, so the Director's own cut is used; trim it again"]
                 tr = None
             if not tr and pmode.get('mode') == 'source':
                 tin, tout, why, basis = lo, hi, 'your original video (its ending), as the start of the extension', 'AUTO'
@@ -6069,7 +6077,9 @@ class Studio:
                     tin = lo; why = 'continues your original video from its last frame'
                 tout = tail_cut(a, tin, hi); basis = 'AUTO'
             elif tr:
-                tin, tout = max(lo, tr['in']), min(hi, tr['out']); why = 'your trim'; basis = 'HUMAN'
+                tin, tout = max(0, tr['in']), min(whole, tr['out']); why = 'your trim'; basis = 'HUMAN'   # ✎ V0.9.111 no longer squeezed into
+                jumps = [s['frames'][0] for s in (a.get('segments') or [])[1:] if tin < s['frames'][0] < tout]   # the clean part: it's your call
+                if jumps: why += '; includes ' + ('a jump' if len(jumps) == 1 else f'{len(jumps)} jumps') + ' the Director found at ' + ', '.join(f'F{j}' for j in jumps[:4])
             elif prev is None:
                 tin, tout, why = first_clip_cut(a, lo, hi, learned=self.pace_for(taste, a['frames'], first=True)); basis = 'AUTO'
             else:

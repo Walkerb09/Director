@@ -2,6 +2,18 @@
 
 Newest first. (The same notes are in ComfyUI-DirectorStudio/README.md.)
 
+## New in V0.9.111
+
+- ✂ **Your trim wins.** When the Director finds a jump inside a take (H3 suddenly cuts to a different picture), it keeps only the
+  longest clean stretch, and it used to squeeze your trim back inside that stretch too, so frames it had set aside could never be
+  trimmed back in (and the detector can misfire on fast moves or a flash). Now your trim can use the whole take; the clip just says
+  so when it crosses a jump ("includes a jump the Director found at F60"). Clips you haven't trimmed are cut as before.
+- ✂ The trim check goes by the take's real length (the file's header and the analysis can count the frames differently, and the
+  editor went by one, the check by the other: TRIM_OUT_OF_RANGE near the end). An end past the last frame is the last frame,
+  "End here ⇥" on the last frame keeps the whole rest of the take, and a trim that still can't work says why and which frames
+  the take has.
+- Two older tests updated for V0.9.107's 🔭 auto pull-back and V0.9.108's direction reading (the Director itself is unchanged there).
+
 ## New in V0.9.110
 
 - 🔎 **A plan refused for being too long now shows why.** Under the error you get the prompt the Director built and about how many

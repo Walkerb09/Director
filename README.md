@@ -21,7 +21,7 @@ The model weights are **downloaded on the instance** from Hugging Face; they are
 ## Install
 Upload this zip to `/workspace`, then in the Vast terminal (or Jupyter terminal):
 
-    cd /workspace && unzip -o Director_FreshVast_FullInstall_V09110.zip -d DirectorFullInstall && bash DirectorFullInstall/install.sh
+    cd /workspace && unzip -o Director_FreshVast_FullInstall_V09111.zip -d DirectorFullInstall && bash DirectorFullInstall/install.sh
 
 - It asks for your **HuggingFace token** first (hidden while you paste; Enter alone skips it) and saves it in
   `/workspace/.cache/huggingface/token` (only you can read it) so the background downloads use it. The log says

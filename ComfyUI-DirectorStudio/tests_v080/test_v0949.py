@@ -765,6 +765,7 @@ class PinnedPictureGivesWay(CarryOnOpensWhereTheLastShotEnded):
     you picked for that one shot still wins); ✕ Don't use it goes back to the picture."""
     test_the_next_shot_opens_on_a_frame_built_where_the_last_one_cut = test_cannot_tell_who_is_where_goes_as_planned = test_off_and_only_for_carry_on = None
     def pinned(self, pin_all=True, lock=False, camera=None):
+        self.s.setting(film_zoom_pullback=False)          # V0.9.107's 🔭 auto pull-back would use take 2 (it has its own tests)
         sf = self.s.start_frames()[0]['id']
         req = self.s.film_request('Maya tells Grandpa she got into college; he is speechless, then proud.', 20, opens_on=sf, pin_all=pin_all, lock_frame=lock)
         f = self.s.film_from_reply(req, {'outline_reply': json.dumps(self.OUTLINE), 'model_id': 'Qwen/Qwen3-VL-8B-Instruct',
@@ -818,6 +819,7 @@ class YourFilmSettings(CarryOnOpensWhereTheLastShotEnded):
         from unittest import mock
         from test_studio_v081 import fake_comfy
         self.s.setting(prompt_format='official')                          # as on your Vast (the default)
+        self.s.setting(film_zoom_pullback=False)          # V0.9.107's 🔭 auto pull-back would use take 2 (it has its own tests)
         sf = self.s.start_frames()[0]['id']
         req = self.s.film_request('Maya tells Grandpa she got into college; he is speechless, then proud.', 20, opens_on=sf, pin_all=True, lock_frame=True)
         f = self.s.film_from_reply(req, {'outline_reply': json.dumps(self.OUTLINE), 'model_id': 'Qwen/Qwen3-VL-8B-Instruct',

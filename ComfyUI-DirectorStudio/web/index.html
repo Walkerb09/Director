@@ -1456,7 +1456,7 @@ function drawCutter(keepTime){
       el('button',{class:'btn',title:'1 frame back (←)',onclick:()=>step(-1)},'◀ 1'), el('button',{class:'btn',title:'1 frame on (→)',onclick:()=>step(1)},'1 ▶'), lab,
       el('button',{class:'btn primary',title:'Cut the clip at this frame into two pieces',onclick:()=>{ const f=fnow(); if(f<=span[0]||f>=span[1]) return toast('Move to a frame inside the clip first.',true); send([...(cu.splits||[]),f], cu.removed||[]); }},'✂ Split here'),
       el('button',{class:'btn',title:'The clip starts at this frame',onclick:()=>trim(fnow(),span[1])},'⇤ Start here'),
-      el('button',{class:'btn',title:'The clip ends just before this frame',onclick:()=>trim(span[0],fnow())},'End here ⇥'),
+      el('button',{class:'btn',title:'The clip ends just before this frame (at the take\'s last frame: the whole rest of the take)',onclick:()=>{ const f=fnow(); trim(span[0], f>=total-1? total : f); }},'End here ⇥'),
       el('button',{class:'btn',title:'Play only the pieces you kept, as the movie will',onclick:()=>{ const k=view.find(p=>!p.removed); playCut=true; vid.currentTime=(k?k.a:span[0])/24; vid.play(); }},'▶ Play as cut'),
       el('button',{class:'btn',title:'Undo the last change (any change, like the ↶ button at the top)',onclick:async()=>{ try{ await api(`/p/${P}/undo`,{method:'POST'}); await refresh(false); drawCutter(vid.currentTime);}catch(e){toast(e.message,true);} }},'↶ Undo')),
     el('div',{class:'small mute',style:'margin-top:4px'},'Click a piece to remove it (or put it back). To cut out the middle: split before it and after it, then click the piece between. Double-click the strip to jump there; ← → step one frame.'),
