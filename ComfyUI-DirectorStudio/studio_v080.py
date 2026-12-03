@@ -215,6 +215,14 @@ class Studio:
                 if p['id'] in st['refs']: st['refs'][p['id']] = {**st['refs'][p['id']], 'removed': True}
                 owner = st['characters'].get(p['owner']) or st['locations'].get(p['owner'])
                 if owner is not None and p['id'] in owner['refs']: owner['refs'].remove(p['id'])
+            elif k == 'REF_CROPPED':                            # ✂ V0.9.112 your crop takes the old picture's place (one Undo brings it back)
+                old = p.get('replaces')
+                if old in st['refs']: st['refs'][old] = {**st['refs'][old], 'removed': True}
+                st['refs'][p['id']] = p
+                owner = st['characters'].get(p['owner']) or st['locations'].get(p['owner'])
+                if owner is not None:
+                    if old in owner['refs']: owner['refs'][owner['refs'].index(old)] = p['id']
+                    else: owner['refs'].append(p['id'])
             elif k in ('CHARACTER_UPDATED', 'LOCATION_UPDATED'):
                 box = st['characters'] if k == 'CHARACTER_UPDATED' else st['locations']
                 if p['id'] in box: box[p['id']].update({x: v for x, v in p.items() if x != 'id'})
@@ -501,6 +509,80 @@ class Studio:
         if description is not None: ch['description'] = description.strip()[:300]
         if not ch: raise StudioError('NOTHING_TO_CHANGE')
         self._append('LOCATION_UPDATED', {'id': lid, **ch})
+
+    # -- ✂ V0.9.112 crop a reference picture OpenCV made, from YOUR original (so it can grow back, not only get tighter) -------
+    CROPPABLE = ('face', 'upper', 'full', 'lower', 'location')
+
+    def _crop_base(self, st, rid):
+        """-> (ref, frame BGR, 'original' | 'still', box of the current picture in that frame [x, y, w, h] or None)."""
+        import cv2
+        r = st['refs'].get(rid)
+        if not r or r.get('removed'): raise StudioError('UNKNOWN_REFERENCE')
+        if r.get('kind') not in self.CROPPABLE or r.get('variant') == 'support' or r.get('matched_from'):
+            raise StudioError('ONLY_A_FACE_BODY_OR_ROOM_PICTURE_CAN_BE_CROPPED')
+        still = cv2.imread(str(self.input_dir / r['input_name']), cv2.IMREAD_COLOR)
+        if still is None: raise StudioError('REFERENCE_PICTURE_MISSING')
+        ups = [u for u in (self.root / 'uploads').glob(str(r.get('source_sha256') or 'none')[:16] + '.*') if u.is_file()]
+        if r.get('variant') == 'clean' or not ups:          # a cut-out (no background any more): only tighter
+            return r, still, 'still', [0, 0, still.shape[1], still.shape[0]]
+        try:
+            if r.get('source_kind') == 'video':
+                up = media.sdr_view(ups[0]); ts = max(0.0, float(r.get('time') or 0))
+                import tempfile
+                with tempfile.TemporaryDirectory() as tdir:
+                    vf = "scale='if(gt(iw,ih),min(1600,iw),-2)':'if(gt(iw,ih),-2,min(1600,ih))'"   # as the stills were taken
+                    subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-ss', f'{ts:.3f}', '-i', str(up), '-frames:v', '1', '-vf', vf,
+                                    f'{tdir}/f.png'], capture_output=True, timeout=120)
+                    frame = cv2.imread(f'{tdir}/f.png')
+            else:
+                frame = media.load_image(ups[0])
+        except (ValueError, OSError, subprocess.SubprocessError):
+            frame = None
+        if frame is None: return r, still, 'still', [0, 0, still.shape[1], still.shape[0]]
+        return r, frame, 'original', self._find_in(frame, still)
+
+    @staticmethod
+    def _find_in(frame, still):
+        """Where the current picture sits in the original (it may have been scaled): [x, y, w, h], or None when not found."""
+        import cv2
+        k = min(1.0, 700.0 / max(frame.shape[:2])); small = cv2.resize(frame, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+        best = (0.0, None)
+        for f in (1.0, 0.5, 0.75, 1.5, 2.0, 0.375, 0.25, 3.0):
+            w, h = int(still.shape[1] * k * f), int(still.shape[0] * k * f)
+            if w < 12 or h < 12 or w > small.shape[1] or h > small.shape[0]: continue
+            res = cv2.matchTemplate(small, cv2.resize(still, (w, h), interpolation=cv2.INTER_AREA), cv2.TM_CCOEFF_NORMED)
+            _, sc, _, loc = cv2.minMaxLoc(res)
+            if sc > best[0]: best = (sc, [int(loc[0] / k), int(loc[1] / k), int(w / k), int(h / k)])
+        return best[1] if best[0] >= 0.6 else None
+
+    def crop_source(self, rid):
+        """✂ What the crop box is drawn on: the original photo / video frame (or the picture itself) as a JPEG data URL, its size,
+        and where the current picture is in it."""
+        import base64, cv2
+        r, frame, frm, box = self._crop_base(self.state(), rid)
+        ok_, buf = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 88])
+        if not ok_: raise StudioError('COULD_NOT_READ_THE_ORIGINAL')
+        return {'id': rid, 'kind': r['kind'], 'from': frm, 'w': int(frame.shape[1]), 'h': int(frame.shape[0]), 'box': box,
+                'image': 'data:image/jpeg;base64,' + base64.b64encode(buf.tobytes()).decode()}
+
+    def crop_ref(self, rid, box):
+        """✂ Crop this reference picture to box [x, y, w, h] (pixels of what crop_source showed). A plain crop of your original:
+        nothing drawn (Clean-Chain). It takes the old picture's place; Undo brings the old one back. -> the new ref id."""
+        st = self.state(); r, frame, frm, _ = self._crop_base(st, rid)
+        try: x, y, w, h = (int(round(float(v))) for v in box)
+        except (TypeError, ValueError): raise StudioError('CROP_BOX_IS_X_Y_WIDTH_HEIGHT')
+        x, y = max(0, x), max(0, y); w, h = min(w, frame.shape[1] - x), min(h, frame.shape[0] - y)
+        if w < media.MIN_SIDE or h < media.MIN_SIDE: raise StudioError(f'CROP_TOO_SMALL_{max(w, 0)}x{max(h, 0)}_NEED_{media.MIN_SIDE}PX_EACH_WAY')
+        dest = self.input_dir / self.input_sub; dest.mkdir(parents=True, exist_ok=True)
+        name = f"{Path(r['input_name']).stem.split('_crop')[0]}_crop{x}_{y}_{w}_{h}.png"
+        h256 = media._save(dest / name, frame[y:y + h, x:x + w])
+        if any(q.get('sha256') == h256 and not q.get('removed') and q['owner'] == r['owner'] for q in st['refs'].values()): return rid
+        nid = f"{rid.split('_crop')[0]}_crop"
+        while nid in st['refs']: nid += 'r'
+        self._append('REF_CROPPED', {**{k: v for k, v in r.items() if k not in ('removed', 'id', 'quality', 'crop_box', 'cropped_from')}, 'id': nid,
+                                     'file': name, 'input_name': f"{self.input_sub}/{name}", 'sha256': h256, 'replaces': rid,
+                                     'crop_box': [x, y, w, h], 'cropped_from': frm, 'chosen': 'you', 'why': 'cropped by you'})
+        return nid
 
     def remove_ref(self, rid):
         """Stop using one reference (it stays in the history of shots that used it). Undo brings it back."""
@@ -908,9 +990,9 @@ class Studio:
         for db in sorted(self.root.parent.glob('*/studio.sqlite3')):
             try:
                 with closing(sqlite3.connect(f'file:{db}?mode=ro', uri=True, timeout=5)) as c:
-                    for kind, payload in c.execute("SELECT kind, payload FROM events WHERE kind IN ('REF_ADDED','SOURCE_ADDED','MOTION_ADDED','ACTION_PHOTO_ADDED','TAKE_CAPTURED','TAKE_RECAPTURED','RENDERED')"):
+                    for kind, payload in c.execute("SELECT kind, payload FROM events WHERE kind IN ('REF_ADDED','REF_CROPPED','SOURCE_ADDED','MOTION_ADDED','ACTION_PHOTO_ADDED','TAKE_CAPTURED','TAKE_RECAPTURED','RENDERED')"):
                         p = json.loads(payload)
-                        if kind in ('REF_ADDED', 'SOURCE_ADDED', 'MOTION_ADDED', 'ACTION_PHOTO_ADDED'):
+                        if kind in ('REF_ADDED', 'REF_CROPPED', 'SOURCE_ADDED', 'MOTION_ADDED', 'ACTION_PHOTO_ADDED'):   # ✂ V0.9.112 a crop of yours too
                             good.update(x for x in (p.get('sha256'), p.get('source_sha256')) if x)
                         else: bad.add(p.get('sha256'))
             except Exception: continue
@@ -1360,9 +1442,10 @@ class Studio:
     def plan(self, text, *a, **kw):
         """✂ V0.9.91 a direction too long for one shot is shortened from its end (said on the plan card) and planned, instead of
         stopping on DIRECTION_TOO_LONG / DIRECTION_TOO_LONG_FOR_ONE_SHOT. See _plan_once for everything else."""
-        self._trimmed = ''; self._on_short = []
+        self._trimmed = ''; self._on_short = []; self._fit = []; self._fit_has = {}; self._lock_note = ''
+        kw = self._with_lock(kw)                         # 🔒 V0.9.113 the single-shot lock: same angle / stay in the frame
         try:
-            for _ in range(7):
+            for _ in range(10):
                 try: return self._plan_once(text, *a, **kw)
                 except PromptTooLong as e:
                     over = e.size - MAX_PROMPT
@@ -1374,6 +1457,11 @@ class Studio:
                                                                for r in pos.get(m) or []] for m in ('start', 'end') if pos.get(m)}}}
                         self._on_short = [r['who'] for m in ('start', 'end') for r in pos.get(m) or [] if ',' in str(r.get('on') or '')]
                         continue
+                    # ✂ V0.9.112 then what builds up over re-plans, before your direction: review notes (newest kept), none, the scene context
+                    has = getattr(self, '_fit_has', {})              # what this prompt really had (set by _plan_once): a step that
+                    nxt = next((k for k in ('notes1', 'notes0', 'scene') if k not in self._fit and has.get(k)), None)   # changes nothing is skipped
+                    if nxt:
+                        self._fit.append(nxt); continue
                     text2, cut = trim_direction(text, max(150, len(text) - over - 120)) if len(text or '') >= 200 else (text, '')
                     if not cut:                         # ✂ V0.9.96 your words are already short: it's the shot's settings that fill it
                         raise StudioError(f'SHOT_SETTINGS_TOO_LONG_FOR_ONE_SHOT: the prompt would be {e.size} characters and the Director sends at most '
@@ -1384,7 +1472,31 @@ class Studio:
                     text = text2
                     self._trimmed = (cut + ' ' + self._trimmed).strip()
             raise StudioError('DIRECTION_TOO_LONG_FOR_ONE_SHOT: use "Plan as a scene" to spread it over several shots')
-        finally: self._trimmed = ''; self._on_short = []
+        finally: self._trimmed = ''; self._on_short = []; self._fit = []; self._lock_note = ''
+
+    def _with_lock(self, kw):
+        """🔒 V0.9.113 lock={'picture': <one of your stills>, 'frame': bool}: like a 🔒 / 📷 film, every shot you plan sees the room
+        from that picture's exact viewpoint (its empty-room picture, made by ordinary image processing, nothing generated), and
+        with frame=True the camera never moves and everyone stays inside that frame. A place you picked yourself still wins."""
+        lock = kw.pop('lock', None)
+        if not isinstance(lock, dict) or not lock.get('picture'): return kw
+        st = self.state()
+        try: sf = self._start_frame_ok(st, lock['picture'])
+        except StudioError: raise StudioError('LOCK_PICTURE_MUST_BE_ONE_OF_YOUR_ORIGINAL_STILLS: pick it again in 🔒 Lock')
+        plate = None
+        if not kw.get('background') and not kw.get('location'):
+            try: plate = self.frame_plate(sf)
+            except StudioError as e:
+                if not str(e).startswith('OPENING_PICTURE_IS_MOSTLY_PEOPLE'): raise
+                self._lock_note = ('🔒 The locked picture is mostly people, so no empty-room picture could be made from it: this shot keeps '
+                                   'the camera angle by its words only. Lock to a wider picture of the room for the exact view.')
+        if plate: kw = {**kw, 'background': plate}
+        kw = {**kw, '_extra': {**(kw.get('_extra') or {}), 'film_angle': True, **({'film_lock': True} if lock.get('frame') else {}),
+                                'shot_lock': {'picture': sf, 'frame': bool(lock.get('frame'))}}}
+        if not self._lock_note:
+            self._lock_note = ('🔒 Locked to the frame of your picture: the same viewpoint, the camera stays still and everyone stays in it.'
+                               if lock.get('frame') else '📷 Locked to the angle of your picture: the room is seen from its exact viewpoint.')
+        return kw
 
     # -- 🔎 V0.9.110 a refused (too long) prompt: kept, with what fills it, so the page can show it ------------------------------
     PART_LABELS = (('direction', 'your direction'), ('positions', '📍 positions (start / end / who comes in)'),
@@ -1581,7 +1693,8 @@ class Studio:
         else: spec.pop('positions', None)
         if (_extra or {}).get('film_angle') and loc: spec['place_view'] = True      # 📷 V0.9.46 one angle = the place photo's viewpoint
         elif mode == 'next': spec.pop('place_view', None)
-        if (_extra or {}).get('film_lock') and loc: spec['frame_lock'] = True       # 🔒 V0.9.47 ... and nobody leaves that frame
+        if (_extra or {}).get('film_lock') and loc and not ((_extra or {}).get('shot_lock') and spec.get('move')): spec['frame_lock'] = True   # 🔒 V0.9.47 nobody leaves that frame
+                                                                                       # (V0.9.113 single-shot lock: a camera move you ask for wins)
         elif mode == 'next': spec.pop('frame_lock', None)
         _pro = {st['characters'][c]['name']: st['characters'][c].get('pronoun') for c in cast if c in st['characters']}
         pos_words = ' '.join(x for x in pm.for_h3(positions, pronoun=lambda n: _pro.get(n) or 'they') if x) if positions else None
@@ -1846,7 +1959,8 @@ class Studio:
         # a scene-planner shot knows what happened in the beat just before it (as state, never as an action to perform)
         scene_ctx = (_extra or {}).get('scene_context')
         if scene_ctx is None and mode in ('revise', 'retake') and prev_plan and shot == prev_plan['shot']: scene_ctx = prev_plan.get('scene_context')
-        if scene_ctx: continuity = (continuity + ' ' + scene_ctx).strip()
+        self._fit_has = {**getattr(self, '_fit_has', {}), 'scene': bool(scene_ctx) and 'scene' not in getattr(self, '_fit', ())}
+        if scene_ctx and 'scene' not in getattr(self, '_fit', ()): continuity = (continuity + ' ' + scene_ctx).strip()   # ✂ V0.9.112 fit step 4
         spec.pop('start_sides', None)
         if not positions and not start_frame and not end_frame and not extend and not spec.get('entrances'):   # 📍 V0.9.69 nothing says who is on which side: fix it
             try: sides = self._fixed_sides(st, shot, cast, text, join)
@@ -1856,6 +1970,10 @@ class Studio:
                 ref_why.append(f"📍 the shot doesn't say who is on which side, so the Director fixes it: {sides[0]} on the left, {sides[1]} on the right, "
                                "the same in every take (say it in the shot or set 📍 dots to choose)")
         lessons = self.lessons(st, cast)
+        fit = getattr(self, '_fit', ())                     # ✂ V0.9.112 fitting H3's limit: the newest note of each kind, then none
+        if 'notes0' in fit: lessons = {'avoid': [], 'keep': []}
+        elif 'notes1' in fit: lessons = {'avoid': lessons['avoid'][:1], 'keep': lessons['keep'][:1]}
+        self._fit_has = {**getattr(self, '_fit_has', {}), 'notes1': len(lessons['avoid']) > 1 or len(lessons['keep']) > 1, 'notes0': bool(lessons['avoid'] or lessons['keep'])}
         length = h3_length(st['settings'].get('gen_length', 124)); length = length if length in GEN_LENGTHS else 124
         want = spec.get('duration')
         if isinstance(want, (int, float)) and spec.get('lead_in'): want_gen = want + float(spec['lead_in'])   # ⏱ V0.9.48 lead-in on top
@@ -1913,6 +2031,13 @@ class Studio:
             raise PromptTooLong(f'DIRECTION_TOO_LONG_FOR_ONE_SHOT: with your references this prompt would be {len(prompt)} characters and the Director sends at most {MAX_PROMPT} (H3 takes 7000). '
                                 'Shorten the direction (📍 positions add their own words, about 600-800 characters for each of start and end), '
                                 'or use "Plan as a scene" to spread it over several shots', len(prompt))
+        if getattr(self, '_lock_note', ''):                # 🔒 V0.9.113 said on the card
+            d['assumptions'] = list(d['assumptions']) + [self._lock_note]
+        if getattr(self, '_fit', None):                    # ✂ V0.9.112 said on the card
+            said = {'notes1': 'only your newest review note of each kind was used', 'notes0': 'your review notes were left out',
+                    'scene': 'the scene context from the shots before was left out'}
+            fit_said = [said[k] for k in self._fit if not (k == 'notes1' and 'notes0' in self._fit)]
+            d['assumptions'] = list(d['assumptions']) + [f"✂ To fit H3's limit, {' and '.join(fit_said)}."]
         if getattr(self, '_on_short', None):               # 📍 V0.9.109 said on the card
             d['assumptions'] = list(d['assumptions']) + [f"✂ To fit H3's limit, the 📍 \"on\" details of {', '.join(dict.fromkeys(self._on_short))} were cut to their "
                                                          "first part (what they sit or lean on). Your direction is all in."]
@@ -3366,7 +3491,10 @@ class Studio:
                     stopped = {'n': s['n'], 'why': str(e)}; break
                 # 🔭 V0.9.107 a film shot that opens on a zoomed-in picture and asks for movement: the camera pulls back from it by
                 # itself (the 🔭 box only shows on the last shot's card). Not when you chose this shot's camera, or it's switched off.
-                if (_try == 0 and not move and not s.get('camera') and sf and p.get('action') == 'PLANNED' and st['settings'].get('film_zoom_pullback', True)
+                first_pic = ((film.get('shots') or [{}])[0] or {}).get('start_frame')
+                built = ((s.get('join') or 'cut') == 'carry' and s['n'] > 1 and st['settings'].get('carry_frame', True) and sf and sf == first_pic
+                         and (film.get('pin_all') or film.get('lock_frame')))   # ✎ V0.9.112 it opens on a frame BUILT from the shot before, not the picture
+                if (_try == 0 and not move and not built and not s.get('camera') and sf and p.get('action') == 'PLANNED' and st['settings'].get('film_zoom_pullback', True)
                         and ((self.plan_record(self.state(), p['shot'], p['take']).get('spec') or {}).get('zoomed'))):
                     cam_auto = 'pullback'; again = p['shot']; pulled.append(s['n']); continue
                 break

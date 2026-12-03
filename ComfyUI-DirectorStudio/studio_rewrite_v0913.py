@@ -19,9 +19,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 WORKER = HERE / 'studio_rewrite_worker_v0913.py'
 MODEL_ID = os.environ.get('DIRECTOR_REWRITE_MODEL', 'Qwen/Qwen3-VL-8B-Instruct')
-FRAMINGS = ('wide', 'medium', 'over_shoulder', 'close_up', 'two_shot', 'selfie')   # 📱 V0.9.94 selfie
-FRAMING_WORDS = {'wide': 'wide shot', 'medium': 'medium shot', 'over_shoulder': 'over the shoulder', 'close_up': 'close-up', 'two_shot': 'waist-up two-shot', 'selfie': 'selfie video'}
-ROLE_OF = {'wide': 'wide', 'medium': 'action', 'over_shoulder': 'speaker', 'close_up': 'speaker', 'two_shot': 'two_shot', 'selfie': 'speaker'}
+FRAMINGS = ('wide', 'medium', 'over_shoulder', 'close_up', 'two_shot', 'selfie', 'low_angle', 'high_angle')   # 📱 V0.9.94 selfie, ✎ V0.9.112 low/high
+FRAMING_WORDS = {'wide': 'wide shot', 'medium': 'medium shot', 'over_shoulder': 'over the shoulder', 'close_up': 'close-up', 'two_shot': 'waist-up two-shot', 'selfie': 'selfie video', 'low_angle': 'low-angle shot', 'high_angle': 'high-angle shot'}
+ROLE_OF = {'wide': 'wide', 'medium': 'action', 'over_shoulder': 'speaker', 'close_up': 'speaker', 'two_shot': 'two_shot', 'selfie': 'speaker', 'low_angle': 'action', 'high_angle': 'action'}
 
 RULES = """You rewrite a film director's notes into clear directions for MiniMax H3, a video model that makes ONE continuous,
 uncut shot of about {secs} seconds from reference photos of the people and the place. You only write what happens on camera.

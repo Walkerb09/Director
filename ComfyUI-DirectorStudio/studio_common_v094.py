@@ -19,7 +19,7 @@ MAX_VIDEOS = 3                  # ref_videos.ref_video_0..2
 CLIENT_ID = 'director-studio-v081'    # ComfyUI sends step progress for our prompts to websocket clients with this id
 MAX_PEOPLE = 2                  # H3 struggles with more than two people per shot
 FMT = {'width': 768, 'height': 1344, 'fps': 24, 'frames': 124}
-UNDOABLE = {'SHOT_PLANNED', 'SOURCE_ADDED', 'CHARACTER_MAIN_SOURCE', 'TAKE_REVIEWED', 'TRIM_SET', 'CUTS_SET', 'CLIP_EXCLUDED', 'ORDER_SET', 'SETTING_SET',
+UNDOABLE = {'REF_CROPPED', 'SHOT_PLANNED', 'SOURCE_ADDED', 'CHARACTER_MAIN_SOURCE', 'TAKE_REVIEWED', 'TRIM_SET', 'CUTS_SET', 'CLIP_EXCLUDED', 'ORDER_SET', 'SETTING_SET',
             'REF_REMOVED', 'CHARACTER_UPDATED', 'CHARACTER_RETIRED', 'CHARACTER_RESTORED',
             'LOCATION_UPDATED', 'LOCATION_RETIRED', 'LOCATION_RESTORED', 'TAKE_REMEMBER'}
 

@@ -1,4 +1,4 @@
-# Director V0.9.111: GitHub copy
+# Director V0.9.113: GitHub copy
 
 The full Director (the ComfyUI node in `ComfyUI-DirectorStudio/`, plus the Vast installer and template), with the test
 photos and videos left out on purpose: they show real people, and photos of people stay off GitHub. What's new in each

@@ -62,7 +62,9 @@ Rules:
   with such shots to reach its length: give the real shots more seconds instead.
 - Cut like a real film: shot 1 can be wide so everyone's place is clear, but they are already doing the first action; then
   vary the framing (medium for action, close_up for feelings and important lines, over_shoulder for a conversation,
-  two_shot for two people together).
+  two_shot for two people together). Now and then, only when the moment calls for it: low_angle (the camera a little low,
+  looking up) for strength, a win or someone towering over another; high_angle (a little high, looking down) for someone
+  small, alone or overwhelmed.
 - A REACTION PLAYS IN THE SAME SHOT as what causes it: the listener's face and body answer while the line is said or the
   action happens, with both people in that shot. Never plan a shot that is only someone reacting: every shot moves the
   story forward with a new action or line, and the reaction to it is part of that shot.
@@ -109,14 +111,16 @@ Rules:
   "skip": time has passed; "later" says how much ("15 minutes later", "that evening"). Show it through what is visible: a
   new activity, the light, a coat now off, a cup now empty, never on-screen text. Change the framing at a skip too.
 Answer with JSON only, no other text:
-{{"title": "<short title>", "logline": "<the story in one sentence>", "keep": ["<a fact true throughout the film>"], "shots": [{{"seconds": 5, "framing": "wide|medium|over_shoulder|close_up|two_shot", "people": ["<name>"], "place": "<place or empty>", "beat": "<what happens>", "lines": [{{"speaker": "<name>", "how": "<how it is said, or empty>", "text": "<the words>"}}], "join": "cut|carry|skip", "later": "<for skip: how much later, else empty>", "after": "<what is true when this shot ends>", "hide_face": ["<name whose face is never shown in this shot>"]}}]}}"""
+{{"title": "<short title>", "logline": "<the story in one sentence>", "keep": ["<a fact true throughout the film>"], "shots": [{{"seconds": 5, "framing": "wide|medium|over_shoulder|close_up|two_shot|low_angle|high_angle", "people": ["<name>"], "place": "<place or empty>", "beat": "<what happens>", "lines": [{{"speaker": "<name>", "how": "<how it is said, or empty>", "text": "<the words>"}}], "join": "cut|carry|skip", "later": "<for skip: how much later, else empty>", "after": "<what is true when this shot ends>", "hide_face": ["<name whose face is never shown in this shot>"]}}]}}"""
 
 # V0.9.41 📷 ONE ANGLE for the whole film: every shot from the same fixed camera (like a stage play). Cuts between angles made
 # H3 lose who is where; with one angle, people stay where they were across every cut and the story is told by what they do.
-ANGLES = ('wide', 'medium', 'two_shot', 'close_up', 'selfie')      # 🎥 V0.9.91 close-up too
+ANGLES = ('wide', 'medium', 'two_shot', 'close_up', 'selfie', 'low_angle', 'high_angle')      # 🎥 V0.9.91 close-up too, ✎ V0.9.112 low/high
 VARY_RULE = """- Cut like a real film: shot 1 can be wide so everyone's place is clear, but they are already doing the first action; then
   vary the framing (medium for action, close_up for feelings and important lines, over_shoulder for a conversation,
-  two_shot for two people together).
+  two_shot for two people together). Now and then, only when the moment calls for it: low_angle (the camera a little low,
+  looking up) for strength, a win or someone towering over another; high_angle (a little high, looking down) for someone
+  small, alone or overwhelmed.
 - A REACTION PLAYS IN THE SAME SHOT as what causes it: the listener's face and body answer while the line is said or the
   action happens, with both people in that shot. Never plan a shot that is only someone reacting: every shot moves the
   story forward with a new action or line, and the reaction to it is part of that shot."""
@@ -208,7 +212,7 @@ def outline_request(brief, total, *, cast, places, pictures=None, model=None, op
 def _norm_framing(f):
     f = str(f or 'medium').lower().replace('-', '_').replace(' ', '_')
     f = {'closeup': 'close_up', 'close': 'close_up', 'ots': 'over_shoulder', 'over_the_shoulder': 'over_shoulder', 'two': 'two_shot',
-         'twoshot': 'two_shot', 'establishing': 'wide', 'wide_shot': 'wide', 'medium_shot': 'medium', 'selfie_video': 'selfie', 'vlog': 'selfie'}.get(f, f)
+         'twoshot': 'two_shot', 'low': 'low_angle', 'high': 'high_angle', 'low_shot': 'low_angle', 'high_shot': 'high_angle', 'establishing': 'wide', 'wide_shot': 'wide', 'medium_shot': 'medium', 'selfie_video': 'selfie', 'vlog': 'selfie'}.get(f, f)
     return f if f in rw.FRAMINGS else 'medium'
 
 def _objects_in(text, start):
@@ -421,7 +425,7 @@ def notes_of(shot):
         t += f" {l['speaker']} says" + (f", {l['how']}," if l.get('how') else '') + f' "{l["text"]}"'
     return t
 
-FRAMING_TO_MOTION = {'close_up': 'close', 'medium': 'medium', 'wide': 'wide', 'over_shoulder': 'ots', 'two_shot': 'medium', 'selfie': 'close'}
+FRAMING_TO_MOTION = {'close_up': 'close', 'medium': 'medium', 'wide': 'wide', 'over_shoulder': 'ots', 'two_shot': 'medium', 'selfie': 'close', 'low_angle': 'medium', 'high_angle': 'medium'}
 
 OPENS_ON_STAND = (' This shot opens exactly on the START PICTURE (one of the director\'s original photos): start from what it shows, '
                   'who is in it and where they are; anyone not in it walks in during the shot.')
@@ -683,7 +687,7 @@ def estimate_seconds(direction):
 
 def lead(framing, people):
     """The framing words that lead the planned shot's text (as the scene planner does)."""
-    return rw.FRAMING_WORDS[framing] + (' of ' + ' and '.join(people) if people and framing in ('wide', 'medium', 'two_shot', 'close_up') else '')
+    return rw.FRAMING_WORDS[framing] + (' of ' + ' and '.join(people) if people and framing in ('wide', 'medium', 'two_shot', 'close_up', 'low_angle', 'high_angle') else '')
 
 def assemble(outline, replies, *, names, forbidden=None):
     """Outline + Qwen's shot replies -> the film you see: each shot's direction (checked like a ✨ rewrite; the outline beat

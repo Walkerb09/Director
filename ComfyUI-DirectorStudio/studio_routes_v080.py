@@ -1127,6 +1127,17 @@ def register(routes, *, projects_root, comfy_root, input_dir=None, output_dir=No
         except (TypeError, ValueError): raise web.HTTPBadRequest(text='start must be seconds')
         return ok({'id': await run(s.set_clip_start, request.match_info['rid'], start)})
 
+    @routes.get('/director/api/p/{slug}/ref/{rid}/crop')
+    async def ref_crop_source(request):
+        """✂ V0.9.112 the original a reference picture was cut from, and where it sits in it."""
+        s = studio(request.match_info['slug'])
+        return ok(await run(s.crop_source, request.match_info['rid']))
+
+    @routes.post('/director/api/p/{slug}/ref/{rid}/crop')
+    async def ref_crop(request):
+        s = studio(request.match_info['slug']); b = await request.json()
+        return ok({'id': await run(s.crop_ref, request.match_info['rid'], b.get('box'))})
+
     @routes.post('/director/api/p/{slug}/ref/{rid}/remove')
     async def ref_remove(request):
         s = studio(request.match_info['slug'])
@@ -1214,7 +1225,8 @@ def register(routes, *, projects_root, comfy_root, input_dir=None, output_dir=No
                         start_frame=b.get('start_frame') or None, end_frame=b.get('end_frame') or None, pose=pose_of(b),
                         positions=b.get('positions') if 'positions' in b else None, hide_faces=b.get('hide_faces') if 'hide_faces' in b else None,
                         **({'target_shot': int(b['target_shot'])} if str(b.get('target_shot') or '').isdigit() else {}),
-                        **({'new_words': True} if b.get('new_words') else {}),          # ✎ V0.9.110 the whole shot reworded      # ✎ V0.9.50 a new take of shot N
+                        **({'new_words': True} if b.get('new_words') else {}),          # ✎ V0.9.110 the whole shot reworded
+                        **({'lock': b['lock']} if isinstance(b.get('lock'), dict) else {}),   # 🔒 V0.9.113 same angle / stay in the frame      # ✎ V0.9.50 a new take of shot N
                         compose_start=bool(b.get('compose_start')))                                                        # 🧩 V0.9.55
         res['direction_text'] = text
         return ok(res)

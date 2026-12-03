@@ -348,6 +348,9 @@ details.more[open]{display:flex;flex-direction:column;gap:3px;padding-bottom:4px
     <div class="label">Background</div><select id="bgSel" aria-label="Background" style="width:100%"></select>
     <div class="label" title="The shot opens exactly on this picture (pinned as frame 0), then moves on. Only your own original photos and frames of your original videos.">Start frame (optional)</div>
     <select id="startSel" aria-label="Start frame" style="width:100%"></select><div id="startPrev" style="margin-top:4px"></div>
+    <div class="row small" style="gap:6px;margin-top:6px" title="🔒 Like a 🔒 film, for the shots you plan here: every shot sees the room from one picture's exact viewpoint (its empty-room picture, made from your photo by ordinary image processing). 'Stay in the frame' also keeps the camera still and everyone inside that frame. It locks to the start picture selected when you turn it on, and stays on for this project until you switch it off. A place you pick yourself, or a camera move you pick, still wins."><span>🔒 Lock</span>
+      <select id="shotLock" aria-label="Lock the angle"><option value="">Off</option><option value="angle">📷 Same angle as a picture</option><option value="frame">🔒 Same angle and stay in the frame</option></select></div>
+    <div id="lockInfo" class="small mute" style="margin-top:4px"></div>
     <div class="label" title="Position target: the shot ENDS exactly on this picture, so everyone ends up where it shows them. Only your own original photos and frames of your original videos.">End on this position (optional)</div>
     <select id="endSel" aria-label="End frame" style="width:100%"></select><div id="endPrev" style="margin-top:4px"></div>
     <div class="small mute">Pick a place to change the background (add new places on the left), or keep the background from the people's own photos.</div>
@@ -417,7 +420,7 @@ details.more[open]{display:flex;flex-direction:column;gap:3px;padding-bottom:4px
       <div class="row small" style="gap:8px;margin-top:4px">Length
         <select id="filmLen"><option value="30">30 s</option><option value="60">1 min</option><option value="90">1.5 min</option><option value="120" selected>2 min</option><option value="180">3 min</option><option value="240">4 min</option><option value="300">5 min</option></select>
         <span id="filmWho"></span><span id="filmWhere"></span></div>
-      <div class="row small" style="gap:8px;margin-top:4px" title="📷 One angle: every shot of the film is filmed from the same fixed camera (it stays static), like a stage play seen from one seat. People stay where they were across every cut, which H3 holds together far better than cuts between angles. Qwen tells the story through what people do inside that one frame."><span>📷 Camera</span><select id="filmAngle" data-k="film:angle"><option value="">Qwen varies the angles</option><option value="wide">One angle for the whole film: wide</option><option value="medium">One angle for the whole film: medium</option><option value="two_shot">One angle for the whole film: two-shot</option><option value="close_up">One angle for the whole film: close-up</option><option value="selfie">One angle for the whole film: 📱 selfie (they hold the phone)</option><option value="match">One angle: match the opening picture (measured)</option></select></div>
+      <div class="row small" style="gap:8px;margin-top:4px" title="📷 One angle: every shot of the film is filmed from the same fixed camera (it stays static), like a stage play seen from one seat. People stay where they were across every cut, which H3 holds together far better than cuts between angles. Qwen tells the story through what people do inside that one frame."><span>📷 Camera</span><select id="filmAngle" data-k="film:angle"><option value="">Qwen varies the angles</option><option value="wide">One angle for the whole film: wide</option><option value="medium">One angle for the whole film: medium</option><option value="two_shot">One angle for the whole film: two-shot</option><option value="close_up">One angle for the whole film: close-up</option><option value="low_angle">One angle for the whole film: low angle (looking up)</option><option value="high_angle">One angle for the whole film: high angle (looking down)</option><option value="selfie">One angle for the whole film: 📱 selfie (they hold the phone)</option><option value="match">One angle: match the opening picture (measured)</option></select></div>
       <div class="small mute" id="filmFraming"></div>
       <label class="chk small" style="margin-top:4px" title="🔒 The whole film stays inside the opening picture's frame: shot 1 opens on it, and every shot after it sees the room from exactly that spot (the Director makes a place photo from your opening picture with the people taken out), with the camera never moving. Needs an opening picture (🎞)."><input type="checkbox" id="filmLock" data-k="film:lock"> 🔒 Stay in the opening frame for the whole film</label>
       <label class="chk small" style="margin-top:4px" title="🎞 Every shot opens exactly on your opening picture (pinned as its first frame): the same frame and background in every shot. Each shot gets the ⏱ lead-in to move everyone into place, and the movie cuts in after it. 🔗 Carry-on shots open on a frame built from where the shot before ends instead (✕ Don't use it on the shot puts it back on this picture)."><input type="checkbox" id="filmPinAll" data-k="film:pinall"> 🎞 Open every shot on the opening picture</label>
@@ -657,10 +660,44 @@ async function waitJob(id, every=1500){ let misses=0;
 async function prepareDownload(what, label){ if(!P) return; toast(`Preparing ${label}… (it runs in the background)`);
   try{ const {job}=await api(`/p/${P}/prepare/${what}`,{method:'POST'}); const r=await waitJob(job); location.href=fileUrl(r.kind, r.file); toast(`${label} ready: ${r.file}`);}catch(e){toast(e.message,true);} }
 
+// ✂ V0.9.112 crop a reference picture OpenCV made, on the original it came from: draw a new box, or drag the box to move it
+async function cropRef(r){ let s; try{ s=await api(`/p/${P}/ref/${r.id}/crop`); }catch(e){ toast(plain(e.message),true); return; }
+  let box=(s.box||[Math.round(s.w*0.2),Math.round(s.h*0.2),Math.round(s.w*0.6),Math.round(s.h*0.6)]).slice(); const first=box.slice();
+  const img=el('img',{src:s.image,style:'display:block;max-width:92vw;max-height:68vh;user-select:none;-webkit-user-drag:none',draggable:'false'});
+  const frame=el('div',{style:'position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none'});
+  const stage=el('div',{style:'position:relative;display:inline-block;touch-action:none;cursor:crosshair;overflow:hidden'},img,frame);
+  const info=el('div',{class:'small',style:'margin:6px 0;color:#ddd'});
+  const k=()=>img.clientWidth/s.w;
+  const draw=()=>{ const q=k(); Object.assign(frame.style,{left:box[0]*q+'px',top:box[1]*q+'px',width:box[2]*q+'px',height:box[3]*q+'px'});
+    info.textContent=`${box[2]} × ${box[3]} px`+(s.from==='still'?' · this picture has no original to grow into, so it can only get tighter':' · from your original');};
+  img.onload=draw;
+  let drag=null;
+  stage.addEventListener('pointerdown',e=>{ const rc=img.getBoundingClientRect(), q=k(); const x=(e.clientX-rc.left)/q, y=(e.clientY-rc.top)/q;
+    const inside=x>box[0]&&x<box[0]+box[2]&&y>box[1]&&y<box[1]+box[3];
+    drag={x,y,inside,orig:box.slice()}; stage.setPointerCapture(e.pointerId); e.preventDefault(); });
+  stage.addEventListener('pointermove',e=>{ if(!drag) return; const rc=img.getBoundingClientRect(), q=k();
+    const x=Math.max(0,Math.min(s.w,(e.clientX-rc.left)/q)), y=Math.max(0,Math.min(s.h,(e.clientY-rc.top)/q));
+    if(drag.inside){ const o=drag.orig; box=[Math.round(Math.max(0,Math.min(s.w-o[2],o[0]+x-drag.x))),Math.round(Math.max(0,Math.min(s.h-o[3],o[1]+y-drag.y))),o[2],o[3]]; }
+    else box=[Math.round(Math.min(x,drag.x)),Math.round(Math.min(y,drag.y)),Math.round(Math.abs(x-drag.x)),Math.round(Math.abs(y-drag.y))];
+    draw(); });
+  stage.addEventListener('pointerup',()=>{ drag=null; });
+  const close=()=>ov.remove();
+  const ov=el('div',{style:'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px'},
+    el('div',{style:'color:#fff;margin-bottom:6px'},`✂ Crop: ${r.kind} — drag to draw a new box, or drag inside the box to move it`), stage, info,
+    el('div',{class:'row',style:'gap:8px'},
+      el('button',{class:'btn',onclick:()=>{ box=first.slice(); draw(); }},'Reset'),
+      el('button',{class:'btn',onclick:close},'Cancel'),
+      el('button',{class:'btn',style:'background:var(--accent);color:var(--accent-ink)',onclick:async(e)=>{ e.target.disabled=true;
+        try{ await api(`/p/${P}/ref/${r.id}/crop`,{method:'POST',body:{box}}); close(); toast('✂ Cropped. Undo brings the old picture back.'); refresh(false); }
+        catch(err){ toast(plain(err.message),true); e.target.disabled=false; } }},'Save crop')));
+  document.body.append(ov); window.addEventListener('resize',draw,{once:true}); }
 function refThumbs(refs, removable, numbered){ return el('div',{class:'thumbs'}, refs.filter(r=>r.kind!=='ref_clip'&&r.kind!=='tail_clip'&&r.kind!=='anchor_clip'&&r.kind!=='voice'&&!(removable&&(r.matched||r.support_of))).map((r,i)=>el('div',{style:'position:relative'},
      el('img',{src:refUrl(r.input_name),alt:r.kind,loading:'lazy'}), el('div',{class:'tag'},(numbered?`#${i+1} `:'')+r.kind+(r.variant==='clean'?' ✂':'')),
      removable? el('button',{class:'btn',title:'stop using this reference (Undo brings it back)',style:'position:absolute;top:2px;right:2px;padding:0 6px;font-size:12px',
        onclick:async()=>{ try{ await api(`/p/${P}/ref/${r.id}/remove`,{method:'POST'}); refresh(false);}catch(e){toast(e.message,true);} }},'✕'):null,
+     (removable&&['face','upper','full','lower','location'].includes(r.kind)&&r.variant!=='support'&&!r.matched_from)? el('button',{class:'btn',
+       title:'✂ Crop this picture. You crop the original it came from (your photo or the video frame), so it can get bigger as well as tighter. Undo brings the old one back.',
+       style:'position:absolute;bottom:18px;right:2px;padding:0 6px;font-size:12px',onclick:()=>cropRef(r)},'✂'):null,
      (removable&&String(r.owner||'').startsWith('char_')&&['face','upper','full','lower'].includes(r.kind)&&r.source_sha256)? (()=>{ const C=(DATA.characters||[]).find(c=>c.id===r.owner); const on=!!(C&&C.main_source===r.source_sha256);
        return el('button',{class:'btn',title:on?'This upload is the main reference: it sets the clothes, hair and makeup; the other uploads only support the face. Click to unset.':'★ Make this upload the main reference: its clothes, hair and makeup are used, every body photo comes from it, and the other uploads only support the face',
          style:'position:absolute;top:2px;left:2px;padding:0 5px;font-size:12px'+(on?';background:var(--accent);color:var(--accent-ink)':''),
@@ -882,8 +919,21 @@ function showAction(){ const box=$('#actionPrev'); if(!box) return; box.innerHTM
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='actionSel') showAction(); });
 function showStart(){ for(const [id,pid,txt] of [['#startSel','#startPrev','The shot opens on this exact picture (cropped to 9:16 around the people in it), then moves on.'],['#endSel','#endPrev','The shot ends on this exact picture: everyone ends up where it shows them.']]){
   const sf=$(id), pv=$(pid); if(!sf||!pv) continue; pv.innerHTML='';
-  const x=(DATA&&DATA.start_frames||[]).find(y=>y.id===sf.value); if(x) pv.append(el('img',{src:refUrl(x.input_name),style:'max-height:120px;border-radius:6px'}), el('div',{class:'small mute'},txt)); } }
+  const x=(DATA&&DATA.start_frames||[]).find(y=>y.id===sf.value); if(x) pv.append(el('img',{src:refUrl(x.input_name),style:'max-height:120px;border-radius:6px'}), el('div',{class:'small mute'},txt)); }
+  if(typeof drawLock==='function') drawLock(); }
 document.addEventListener('change',e=>{ if(e.target&&(e.target.id==='startSel'||e.target.id==='endSel')) showStart(); });
+// 🔒 V0.9.113 the single-shot lock: same angle as one picture / stay in its frame, for every shot planned here until switched off
+const lockKey=()=>'director:lock:'+P;
+function lockBody(){ const L=P&&store.get(lockKey()); return (L&&L.picture&&L.mode)? {lock:{picture:L.picture, frame:L.mode==='frame'}} : {}; }
+function drawLock(){ const s=$('#shotLock'), i=$('#lockInfo'); if(!s||!i) return; const L=P&&store.get(lockKey());
+  const x=L&&(DATA&&DATA.start_frames||[]).find(y=>y.id===L.picture); s.value=(L&&x)? L.mode : ''; i.innerHTML='';
+  if(L&&x) i.append(el('img',{src:refUrl(x.input_name),style:'max-height:56px;border-radius:4px;vertical-align:middle;margin-right:6px'}),
+    L.mode==='frame'? 'Every shot stays in this frame (camera still) until you switch 🔒 Lock off.' : 'Every shot sees the room from this angle until you switch 🔒 Lock off.'); }
+document.addEventListener('change',e=>{ if(!e.target||e.target.id!=='shotLock'||!P) return; const v=e.target.value, L=store.get(lockKey());
+  if(!v){ store.set(lockKey(), null); drawLock(); return; }
+  const pic=($('#startSel')||{}).value || (L&&L.picture);
+  if(!pic){ e.target.value=''; toast('Pick the start picture to lock to first (Start frame), then turn 🔒 Lock on.',true); return; }
+  store.set(lockKey(), {picture:pic, mode:v}); drawLock(); toast(v==='frame'? '🔒 Shots you plan now stay in this picture\'s frame.' : '📷 Shots you plan now see the room from this picture\'s angle.'); });
 // ---- 🎭 movement from your video (V0.9.21) ----
 let POSEINFO=null;
 async function loadPose(fresh){ if(!P||!$('#poseSel')) return; try{ POSEINFO=await api(`/p/${P}/pose${fresh?'?fresh=1':''}`); }catch(e){ POSEINFO=null; } drawPose(); }
@@ -1201,7 +1251,7 @@ async function showRefused(box){ if(!box) return; box.querySelectorAll('.refused
 async function doPlan(mode){
   if(!P) return toast('Create a project first',true);
   if(PLANNING) return; PLANNING=true; ['#planNext','#planRevise','#planRetake'].forEach(x=>$(x).disabled=true);   // one click = one shot
-  const body={text:$('#text').value, who:sel.who, emotion:sel.emotion, emotions:{...EMO2}, intensity:INT[$('#intensity').value], framing:sel.framing, camera:sel.camera, pacing:sel.pacing, length:sel.length, ...linesBody(), mode, background:$('#bgSel').value||null, ...poseBody(), start_frame:($('#startSel')||{}).value||null, end_frame:($('#endSel')||{}).value||null, ...posBody()};
+  const body={text:$('#text').value, who:sel.who, emotion:sel.emotion, emotions:{...EMO2}, intensity:INT[$('#intensity').value], framing:sel.framing, camera:sel.camera, pacing:sel.pacing, length:sel.length, ...linesBody(), mode, background:$('#bgSel').value||null, ...poseBody(), start_frame:($('#startSel')||{}).value||null, end_frame:($('#endSel')||{}).value||null, ...posBody(), ...lockBody()};
   if(EDIT_TARGET){ body.target_shot=EDIT_TARGET; body.mode='retake'; body.new_words=true; }   // ✎ V0.9.110 your words replace the old take's
   try{ LASTPLAN = await api(`/p/${P}/plan`,{method:'POST',body}); planCard(LASTPLAN); if(LASTPLAN.action==='PLANNED' && EDIT_TARGET){ EDIT_TARGET=null; editBanner(); }
        if(LASTPLAN.action==='PLANNED' && $('#text').value===body.text){   // don't wipe what you typed while it was planning
@@ -1685,7 +1735,7 @@ function rewriteCard(r, body){ const out=$('#planOut'); out.innerHTML='';
         el('button',{class:'btn primary',onclick:()=>{ $('#text').value=ta.value; keepClear('rw:'); clearLines(); saveDraft&&saveDraft(); out.innerHTML=''; toast('Put in the direction box: check it, then Plan next shot.'); }},'Use this wording'),
         el('button',{class:'btn',onclick:()=>{ keepClear('rw:'); out.innerHTML=''; }},'Discard')))); return; }
   const rows=r.shots.map((s,i)=>{ const ta=el('textarea',{style:'width:100%;min-height:70px','data-k':`rw:${rid}:scene:${i}`}); ta.value=s.direction;
-    const fr=el('select',{}, ...['wide','medium','over_shoulder','close_up','two_shot','selfie'].map(v=>el('option',{value:v},v==='selfie'?'📱 selfie':v.replace('_',' ')))); fr.value=s.framing;
+    const fr=el('select',{}, ...['wide','medium','over_shoulder','close_up','two_shot','low_angle','high_angle','selfie'].map(v=>el('option',{value:v},v==='selfie'?'📱 selfie':v.replace('_',' ')))); fr.value=s.framing;
     return {s, ta, fr, box:el('div',{style:'margin:6px 0'}, el('div',{class:'row',style:'gap:6px'}, el('b',{},`Shot ${i+1}`), fr, el('span',{class:'small mute'}, (s.people||[]).join(' & ')||'')), ta)}; });
   out.append(el('div',{class:'result'}, el('b',{},`✨ Qwen\'s rewrite: ${r.shots.length} shot(s)`), el('div',{class:'small mute'}, r.note+' Edit any shot, then plan them.'), ...warn, ...rows.map(x=>x.box),
     el('div',{class:'row',style:'margin-top:6px'},
@@ -2093,7 +2143,7 @@ function filmCard(){ const out=$('#filmOut'); out.innerHTML=''; if(!FILM) return
   const total=f.shots.reduce((a,s)=>a+(+s.seconds||0),0);
   const rows=f.shots.map((s,i)=>{ const done=planned[String(s.n||i+1)];
     const ta=el('textarea',{style:'width:100%;min-height:80px','data-k':`film:${f.id}:${i}`}); ta.value=s.direction; if(done) ta.readOnly=true;
-    const fr=el('select',{}, ...['wide','medium','over_shoulder','close_up','two_shot','selfie'].map(v=>el('option',{value:v},v==='selfie'?'📱 selfie':v.replace('_',' ')))); fr.value=s.framing; if(done) fr.disabled=true;
+    const fr=el('select',{}, ...['wide','medium','over_shoulder','close_up','two_shot','low_angle','high_angle','selfie'].map(v=>el('option',{value:v},v==='selfie'?'📱 selfie':v.replace('_',' ')))); fr.value=s.framing; if(done) fr.disabled=true;
     // 🎥 V0.9.50 this one shot may move the camera (it still opens on the film's picture); every other shot stays locked
     const cm=el('select',{title:'🎥 Camera for this shot. Locked: like the rest of the film. A move starts exactly on the opening frame, then pulls back, pushes in or pans: only this shot; what comes into view outside your picture is H3\'s own.'},
       ...[['', f.lock_frame||f.angle? '🎥 locked' : '🎥 camera: auto'],['pullback','🎥 pull back'],['push','🎥 push in'],['pan_left','🎥 pan left'],['pan_right','🎥 pan right'],['handheld','🎥 handheld']].map(([v,l])=>el('option',{value:v},l)));
@@ -2180,7 +2230,7 @@ function filmCard(){ const out=$('#filmOut'); out.innerHTML=''; if(!FILM) return
        const cs=el('input',{type:'checkbox'}); cs.checked=!!f.compose_start; cs.addEventListener('change',()=>{ FILM.compose_start=cs.checked; });
        // 🎥 V0.9.92 change the framing of every shot not planned yet in one go (a shot's own framing is kept when planned, even in a one-angle film)
        const fa=el('select',{title:'📷 Set the framing of every shot that is not planned yet (each shot\'s own framing menu still changes one shot). A shot set apart from the film\'s one angle is filmed as you set it.'},
-         el('option',{value:''},'📷 all unplanned shots…'), ...['wide','medium','two_shot','close_up','over_shoulder','selfie'].map(v=>el('option',{value:v},'📷 all unplanned: '+(v==='selfie'?'📱 selfie':v.replace('_',' ')))));
+         el('option',{value:''},'📷 all unplanned shots…'), ...['wide','medium','two_shot','close_up','over_shoulder','low_angle','high_angle','selfie'].map(v=>el('option',{value:v},'📷 all unplanned: '+(v==='selfie'?'📱 selfie':v.replace('_',' ')))));
        fa.addEventListener('change',()=>{ if(!fa.value) return; filmEdits(rows); FILM.shots.forEach((x,j)=>{ if(!planned[String(x.n||j+1)]){ x.framing=fa.value; x.framing_set=true; } }); filmCard(); });
        // 📋 V0.9.104 a whole film's positions pasted at once ({"shots": [{"n": 1, ...}, ...]}): each shot checked like dragged dots
        const fpTa=el('textarea',{style:'width:100%;min-height:70px;font-family:monospace;font-size:11px',placeholder:'{"shots": [{"n": 1, "start": [{"who": "Maya", "region": "left", "depth": "mid", "facing": "camera"}], "enters": [{"who": "Grandpa", "from": "right"}], "end": [...]}, {"n": 2, ...}]}'});

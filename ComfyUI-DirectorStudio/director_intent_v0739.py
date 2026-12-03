@@ -101,8 +101,8 @@ FRAMINGS = [  # order matters: more specific first
  ('wider', r'\b(wider|wide shot|pull back|pull out|full body|establishing|show more of the (hallway|room|space)|step back)\b'),
  ('profile', r'\b(profile|side angle|from the side)\b'),
  ('reverse', r'\b(reverse (angle|shot)|other side|opposite angle)\b'),
- ('low_angle', r'\b(low angle|from below|looking up at)\b'),
- ('high_angle', r'\b(high angle|from above|looking down)\b'),
+ ('low_angle', r'\b(low[- ]angle|low shot|low camera|camera (is |sits |stays )?low|(shot|filmed|seen) from (below|a low angle)|from a low angle|worm\W?s[- ]eye)\b'),     # ✎ V0.9.112 camera words only:
+ ('high_angle', r'\b(high[- ]angle|high shot|high camera|camera (is |sits |stays )?high|(shot|filmed|seen) from (above|a high angle)|from a high angle|bird\W?s[- ]eye)\b'),   # "looks up at the sky" is the person, not the camera
  ('new_angle', r'\b(another angle|different angle|new angle|change (the )?angle|other angle|switch (the )?angle|angle change|different shot|another shot type)\b'),
  ('same', r'\b(same (framing|angle|shot|composition)|keep the (framing|angle|composition))\b'),
 ]

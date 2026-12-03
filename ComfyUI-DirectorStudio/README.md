@@ -57,6 +57,37 @@ Then restart ComfyUI. The banner at the top of `/director` checks everything: th
   - In words: "replace Grandpa with Lucia", "Lucia instead of Maya", "without Grandpa". Earlier direction is rewritten for the new cast.
   - Everything is undoable, and earlier shots keep what they used.
 
+## New in V0.9.113
+
+- 🔒 **Lock for the single-shot planner** (under Start frame): 📷 *Same angle as a picture* or 🔒 *Same angle and stay in the
+  frame*, like a 🔒 / 📷 film. Every shot you plan sees the room from that picture's exact viewpoint (its empty-room picture,
+  made from your photo by ordinary image processing, nothing generated); "stay in the frame" also keeps the camera still and
+  everyone inside it unless the shot has them walk in or out. It locks to the start picture selected when you turn it on, shows
+  which one, and stays on for the project until you switch it off, so a run of "Plan next" shots all match. A place you pick,
+  or a camera move you pick, still wins. The plan card says when a shot was locked; a picture that is mostly people keeps the
+  angle by its words only (no empty-room picture can be made from it), and the card says so.
+
+## New in V0.9.112
+
+- ✂ **Crop the reference pictures OpenCV made.** A ✂ on each face, body and room picture opens a crop box on the ORIGINAL it
+  came from (your photo, or the exact video frame), so a crop can get bigger (a cut-off chin or hairline back) as well as
+  tighter. Drag to draw a new box or drag the box to move it, then Save crop. The crop takes the old picture's place (the
+  first face stays first), it's still a plain crop of your original (Clean-Chain), shots planned before keep their pictures,
+  and one Undo brings the old picture back. A cut-out (background removed, ✂ tag) can only get tighter. Pictures from a
+  video were cleaned of captions; a crop starts from the raw frame, so keep on-screen text out of the box.
+- 🎥 **Low and high angle in the film planner**: in each shot's framing, the "all unplanned shots" picker and the 📷 one angle
+  for the whole film. The film writer may use them now and then (low for strength, a win, someone towering over another; high
+  for someone small, alone or overwhelmed). H3 gets the same slight low / high camera as the single-shot Low angle chip.
+- 🎥 Low / high angle only come from **camera words** ("low angle", "low-angle shot", "camera sits low", "seen from below",
+  "worm's-eye", and the same for high / above / bird's-eye). "Maya looks up at the sky" or "looking down at her phone" no longer
+  move the camera; that was what the person does, not the camera.
+- ✂ **A too-long prompt is fitted before your direction is touched**: after the shorter wording of the look and the 📍 "on"
+  details, your review notes go down to the newest one of each kind, then none, then the scene context from the shots
+  before; only then the end of your direction. The plan card says what was left out. The 🔎 box only shows if it still
+  doesn't fit.
+- 🔭 A 🔗 carry-on film shot that will open on a frame built from where the shot before ends skips the automatic pull-back
+  (it was judging "zoomed in" from the pinned picture, which that shot doesn't open on).
+
 ## New in V0.9.111
 
 - ✂ **Your trim wins.** When the Director finds a jump inside a take (H3 suddenly cuts to a different picture), it keeps only the
