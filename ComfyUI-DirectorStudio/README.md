@@ -57,6 +57,24 @@ Then restart ComfyUI. The banner at the top of `/director` checks everything: th
   - In words: "replace Grandpa with Lucia", "Lucia instead of Maya", "without Grandpa". Earlier direction is rewritten for the new cast.
   - Everything is undoable, and earlier shots keep what they used.
 
+## New in V0.9.114
+
+- 🧑 **Video references know WHO is who.** Every face in the sampled frames gets a face fingerprint (the SFace model the
+  Director already checks takes with) and faces that belong together are one person. When one person is clearly the focus (in
+  at least half the frames with a face, and at least twice as often as anyone else) and someone else comes and goes:
+  - only frames where the main person is recognised are used; a frame showing only the other person is never used (before,
+    it could become the face, upper-body or full-body reference);
+  - frames with both: the main person's side is used when they are far enough apart, else the frame is skipped;
+  - no "which person?" question (it used to ask once someone else was in a fifth of the frames);
+  - the intake note says how often someone else was there and that only the main person was used.
+- 🧑 "It's just one person" means the main person by face, not the biggest face (someone passing close to the camera).
+- 🧑 Left / middle / right: after the first pick the person is followed by their face, not by where they stand, so two
+  people swapping sides can't swap the references.
+- 🎞 **The 3 s reference clip** is chosen by face: the stretch where the main person is on screen alone (nobody else visible
+  at all), nearer the camera, sharp and moving, and not about to walk out at the edge. Its "why" says "nobody else in it".
+- Without the face models, intake works exactly as before. References you already have don't change; add the video again
+  to redo them.
+
 ## New in V0.9.113
 
 - 🔒 **Lock for the single-shot planner** (under Start frame): 📷 *Same angle as a picture* or 🔒 *Same angle and stay in the

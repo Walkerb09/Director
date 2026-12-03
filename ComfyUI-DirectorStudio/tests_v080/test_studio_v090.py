@@ -2391,9 +2391,10 @@ class ReferenceClipSeconds(Base):
         self.assertEqual(clip['chosen'], 'auto'); self.assertGreaterEqual(clip['start'], 5.5); self.assertIn('face visible', clip['why'])
         card = next(c for c in self.s.summary()['characters'] if c['id'] == cid)
         info = next(r for r in card['refs'] if r['kind'] == 'ref_clip'); self.assertTrue(info['original']); self.assertAlmostEqual(info['source_seconds'], 10.2, delta=0.6)
-        nid = self.s.set_clip_start(clip['id'], 7.0)
+        pick = 6.0 if clip['start'] >= 6.75 else 7.0           # V0.9.114: a second other than the auto pick (the same one is the same clip)
+        nid = self.s.set_clip_start(clip['id'], pick)
         st = self.s.state(); new = st['refs'][nid]
-        self.assertTrue(st['refs'][clip['id']].get('removed')); self.assertEqual((new['start'], new['chosen']), (7.0, 'you'))
+        self.assertTrue(st['refs'][clip['id']].get('removed')); self.assertEqual((new['start'], new['chosen']), (pick, 'you'))
         self.assertNotEqual(new['sha256'], clip['sha256']); self.assertEqual(new['source_sha256'], clip['source_sha256'])
         self.assertTrue((self.s.input_dir / new['input_name']).is_file())
         self.assertEqual(self.s.set_clip_start(nid, 99)[:0], '', 'clamped to the end, no error')

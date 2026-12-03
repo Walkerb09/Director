@@ -617,6 +617,53 @@ def pick_person(im, fs, who, track_cx=None):
     if len(cf) != 1: return None
     return crop, cf[0], fs[k]['cx']
 
+# 🧑 V0.9.114 WHO is who in a video: every face gets a face fingerprint (the same SFace model the Director checks takes with),
+# faces that belong together are one person, and the person in most of the frames is the main one. Measurement only.
+SAME_PERSON = 0.36            # SFace cosine: at or above this, the same person (OpenCV's own threshold is 0.363)
+IDENTITY_REPORT = {}          # last intake: who was found, how often, and the main person's fingerprint (read by the Studio)
+
+def _emb_faces(im):
+    try:
+        import studio_identity_v090 as idn
+        return idn.embed(im) if idn.available() else None
+    except Exception:
+        return None
+
+def identity_groups(frames):
+    """frames: [(t, BGR)] -> {'per_frame': [[{'cx','cy','h','emb','pid'}...]], 'people': [{'pid','frames','emb'}] (most frames
+    first), 'main': pid or None, 'clear': bool}, or None without the face models. 'clear': one person is the video's focus
+    (in at least half the frames with a face, and in at least twice as many as anyone else)."""
+    per, people = [], []
+    for _, im in frames:
+        fs = _emb_faces(im)
+        if fs is None: return None
+        for f in fs:
+            best = max(people, key=lambda q: float(f['emb'] @ q['emb']), default=None)
+            if best is not None and float(f['emb'] @ best['emb']) >= SAME_PERSON:
+                n = best['n']; m = best['emb'] * n + f['emb']; best['emb'] = m / (np.linalg.norm(m) + 1e-8); best['n'] = n + 1; f['pid'] = best['pid']
+            else:
+                people.append({'pid': len(people), 'emb': f['emb'].copy(), 'n': 1}); f['pid'] = people[-1]['pid']
+        per.append(fs)
+    for q in people: q['frames'] = sum(1 for fs in per if any(f['pid'] == q['pid'] for f in fs))
+    people.sort(key=lambda q: -q['frames'])
+    with_face = sum(1 for fs in per if fs)
+    main = people[0]['pid'] if people else None
+    second = people[1]['frames'] if len(people) > 1 else 0
+    clear = bool(people) and people[0]['frames'] >= max(2, 0.5 * with_face) and people[0]['frames'] >= 2 * second
+    return {'per_frame': per, 'people': [{'pid': q['pid'], 'frames': q['frames'], 'emb': q['emb']} for q in people],
+            'main': main, 'clear': clear, 'with_face': with_face}
+
+def _which(fs, embs, emb):
+    """Index in fs (the people_faces of a frame) of the face that IS the person with fingerprint emb, or None.
+    Each found face is matched to the fingerprinted face at the same place."""
+    best, bi = SAME_PERSON, None
+    for i, f in enumerate(fs):
+        near = [e for e in embs if abs(e['cx'] - f['cx']) <= max(f['w'], 0.04) * 0.7 and abs(e['cy'] - f['cy']) <= max(f['h'], 0.04) * 0.7]
+        for e in near:
+            s = float(e['emb'] @ emb)
+            if s >= best: best, bi = s, i
+    return bi
+
 def several_people_count(frames_faces):
     """How many people a multi-person upload shows (mode over frames with 2+ faces)."""
     ns = [len(f) for f in frames_faces if len(f) >= 2]
@@ -631,19 +678,52 @@ def person_refs_from_frames(frames, out_dir, stem, *, max_faces=2, isolate_refs=
     found = faces_cache if faces_cache is not None and len(faces_cache) == len(frames) else [faces(im) for _, im in frames]
     found = [people_faces(im, f) for (_, im), f in zip(frames, found)]      # V0.9.26: hands, prints, posters are not people
     n_multi = sum(1 for f in found if len(f) >= 2); n_any = sum(1 for f in found if f)
+    IDENTITY_REPORT.clear()
+    ids = identity_groups(frames) if (who in (None, 'only') and len(frames) > 1) else None   # 🧑 V0.9.114 who is who
+    main_emb = None
+    if ids and len(ids['people']) > 1 and ids['clear']:       # one person is clearly the focus: only frames where it's THEM
+        main_emb = ids['people'][0]['emb']
+        IDENTITY_REPORT.update({'main_frames': ids['people'][0]['frames'], 'others': [q['frames'] for q in ids['people'][1:]],
+                                'frames': len(frames), 'main_emb': main_emb})
+        if who is None: who = 'main'
+    elif ids and ids['people']:
+        IDENTITY_REPORT.update({'main_emb': ids['people'][0]['emb']} if len(ids['people']) == 1 else {})
     if who in ('left', 'middle', 'right') and not n_multi: who = None   # nobody to choose between: just the one person
     if who is None and n_multi and n_multi >= max(2, 0.2 * n_any):
         # several people: frames showing just one of them could be EITHER person, so ask instead of guessing
         raise ValueError(f'SEVERAL_PEOPLE_CHOOSE_WHICH:{several_people_count(found)}')
-    track = None
+    track = None; track_emb = None; skipped['someone_else'] = 0
     for i, (t, im) in enumerate(frames):
         fs = found[i]
         if not fs: skipped['no_face'] += 1; continue
-        if who == 'only': fs = [main_face(fs)]
+        if main_emb is not None:                                  # 🧑 V0.9.114 the main person, by face, not by size or place
+            k = _which(fs, ids['per_frame'][i], main_emb)
+            if k is None: skipped['someone_else'] += 1; continue  # only someone else (or a face it can't be sure of)
+            if len(fs) > 1:
+                srt = sorted(range(len(fs)), key=lambda j: fs[j]['cx'])
+                if min(fs[b]['cx'] - fs[a]['cx'] for a, b in zip(srt, srt[1:])) < 0.12: skipped['several_people'] += 1; continue
+                fss = [fs[j] for j in srt]; crop = _region_of(im, fss, srt.index(k)); cf = people_faces(crop)
+                if len(cf) != 1: skipped['several_people'] += 1; continue
+                im, fs = crop, [cf[0]]
+            else: fs = [fs[k]]
+        elif who == 'only': fs = [main_face(fs)]
+        elif who is not None and track_emb is not None:           # 🧑 V0.9.114 left / middle / right, then followed BY FACE
+            embs = _emb_faces(im) or []
+            k = _which(fs, embs, track_emb)
+            if k is None: skipped['several_people'] += 1; continue
+            if len(fs) > 1:
+                srt = sorted(range(len(fs)), key=lambda j: fs[j]['cx'])
+                if min(fs[b]['cx'] - fs[a]['cx'] for a, b in zip(srt, srt[1:])) < 0.12: skipped['several_people'] += 1; continue
+                fss = [fs[j] for j in srt]; crop = _region_of(im, fss, srt.index(k)); cf = people_faces(crop)
+                if len(cf) != 1: skipped['several_people'] += 1; continue
+                im, fs = crop, [cf[0]]
+            else: fs = [fs[k]]
         elif who is not None:
             got = pick_person(im, fs, who, track)
             if got is None: skipped['several_people'] += 1; continue
             im, f0, track = got; fs = [f0]
+            e1 = _emb_faces(im)                                   # 🧑 V0.9.114 from now on, follow this person's face
+            if e1 and len(e1) == 1: track_emb = e1[0]['emb']; IDENTITY_REPORT['main_emb'] = track_emb
         elif len(fs) > 1: skipped['several_people'] += 1; continue
         q = quality(im, fs[0])
         if not q['ok']: skipped['low_quality'] += 1; continue
@@ -652,7 +732,9 @@ def person_refs_from_frames(frames, out_dir, stem, *, max_faces=2, isolate_refs=
     if not cands:
         why = max(skipped, key=skipped.get)
         raise ValueError({'no_face': 'NO_CLEAR_FACE_FOUND', 'several_people': 'EVERY_USABLE_FRAME_HAS_SEVERAL_PEOPLE_USE_ONE_PERSON_PER_REFERENCE',
+                          'someone_else': 'EVERY_USABLE_FRAME_HAS_SEVERAL_PEOPLE_USE_ONE_PERSON_PER_REFERENCE',
                           'low_quality': 'FACE_TOO_BLURRY_DARK_OR_SMALL'}[why])
+    if main_emb is not None: IDENTITY_REPORT['skipped_someone_else'] = skipped['someone_else']
     ranked = sorted(cands, key=lambda c: -c['score'])
     picked = [ranked[0]]
     for c in ranked[1:]:
@@ -1027,7 +1109,7 @@ REF_CLIP_SECONDS = REF_CLIP_FRAMES / 24
 ANCHOR_FRAMES = 22                   # 17k+5: the last ~0.9 s of YOUR original, pinned at frame 0 of an extension take (MiniMaxH3AddGuide)
 ANCHOR_CHOICES = (22, 39, 56)        # V0.9.98 how much of your original's ending to pin: ~0.9 s / ~1.6 s / ~2.3 s (17k+5 each)
 
-def best_clip_start(video, seconds=REF_CLIP_SECONDS, per_second=4, max_samples=90):
+def best_clip_start(video, seconds=REF_CLIP_SECONDS, per_second=4, max_samples=90, main_emb=None):
     """V0.9.27: where in YOUR video the 3 s reference clip should come from (it used to be the middle). Every 3 s stretch is
     scored by how much of it shows exactly one clear face (sharp, a good size) and how much the person moves.
     Returns (start seconds, {'why', 'score', 'duration'}). Measurement only; you can always pick the 3 s yourself."""
@@ -1041,12 +1123,20 @@ def best_clip_start(video, seconds=REF_CLIP_SECONDS, per_second=4, max_samples=9
         g = cv2.cvtColor(cv2.resize(im, (96, 168) if im.shape[0] >= im.shape[1] else (168, 96)), cv2.COLOR_BGR2GRAY).astype(np.float32)
         mv = float(np.mean(np.abs(g - prev))) if prev is not None else 0.0; prev = g
         one = len(fs) == 1
+        other = False
+        if main_emb is not None:              # 🧑 V0.9.114 the ONE face must be THEM, and nobody else may be visible at all
+            embs = _emb_faces(im) or []
+            other = any(float(e['emb'] @ main_emb) < SAME_PERSON for e in embs)
+            if one and embs and _which(fs, embs, main_emb) != 0: one = False
+            if other: one = False
         sharp = 0.0
+        edge = bool(one and (fs[0]['cx'] < 0.1 or fs[0]['cx'] > 0.9))    # 🧑 V0.9.114 at the edge: about to walk out
         if one:
             x, y, w, h = fs[0]['box']; crop = im[max(0, y):y + h, max(0, x):x + w]
             if crop.size: sharp = sharpness(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY))
-        pts.append({'t': t, 'one': one, 'size': fs[0]['h'] if one else 0.0, 'sharp': sharp, 'move': mv})
+        pts.append({'t': t, 'one': one, 'size': fs[0]['h'] if one else 0.0, 'sharp': sharp, 'move': mv, 'other': other, 'edge': edge})
     smax = max((p['sharp'] for p in pts), default=0) or 1.0; mmax = max((p['move'] for p in pts), default=0) or 1.0
+    zmax = max((p['size'] for p in pts), default=0) or 1.0
     best = (-1.0, 0.0, None)
     s = 0.0
     while s <= dur - seconds + 1e-6:
@@ -1055,13 +1145,18 @@ def best_clip_start(video, seconds=REF_CLIP_SECONDS, per_second=4, max_samples=9
             face = sum(p['one'] for p in win) / len(win)
             sharp = sum(p['sharp'] for p in win if p['one']) / max(1, sum(p['one'] for p in win)) / smax
             move = min(1.0, (sum(p['move'] for p in win) / len(win)) / mmax)
-            sc = 2.0 * face + 0.6 * sharp + 0.8 * move
-            if sc > best[0] + 1e-9: best = (sc, s, {'face': round(face, 2), 'sharp': round(sharp, 2), 'move': round(move, 2)})
+            size = sum(p['size'] for p in win if p['one']) / max(1, sum(p['one'] for p in win)) / zmax          # 🧑 V0.9.114 nearer is better
+            others = sum(p['other'] for p in win) / len(win); edge = sum(p['edge'] for p in win) / len(win)
+            sc = 2.0 * face + 0.6 * sharp + 0.8 * move + 0.4 * size - 3.0 * others - 0.6 * edge
+            if sc > best[0] + 1e-9: best = (sc, s, {'face': round(face, 2), 'sharp': round(sharp, 2), 'move': round(move, 2),
+                                                    'others': round(others, 2), 'size': round(size, 2)})
         s = round(s + 0.25, 2)
     if best[2] is None: return max(0.0, (dur - seconds) / 2), {'why': 'no clear stretch found: the middle', 'duration': round(dur, 2)}
     b = best[2]
     why = ('face visible' if b['face'] >= 0.8 else 'face visible most of the time' if b['face'] >= 0.5 else 'the clearest stretch') + \
-          (' and moving' if b['move'] >= 0.5 else '')
+          (' and moving' if b['move'] >= 0.5 else '') + \
+          ((', nobody else in it' if not b['others'] else f", someone else in {int(round(b['others'] * 100))}% of it (no stretch without them)")
+           if main_emb is not None else '')
     return float(best[1]), {'why': why, 'score': round(best[0], 3), 'duration': round(dur, 2), **b}
 
 def make_ref_clip(video, out_path, *, seconds=REF_CLIP_SECONDS, start=None, cleanup=None, crop_top=None, bars=None):

@@ -620,7 +620,7 @@ class Studio:
             if _dur: start = max(0.0, min(start, _dur - media.REF_CLIP_SECONDS))   # 🎞 V0.9.90 a full 3 s, never cut short by the video's end
             info = {'why': 'the best part for the body (around its sharpest frame showing the most of them)'}
         if start is None and auto:
-            try: start, info = media.best_clip_start(src)
+            try: start, info = media.best_clip_start(src, main_emb=media.IDENTITY_REPORT.get('main_emb'))   # 🧑 V0.9.114 by face
             except Exception as e: start, info = None, {'why': f'the middle (auto-pick failed: {type(e).__name__})'}
         import studio_text_v090 as tx
         cleanup = None
@@ -1071,6 +1071,11 @@ class Studio:
                     made = media.extract_person_refs(up, dest, base, isolate_refs=iso, who=who, ignore_text=notext,
                                                      kind=('full' if orient == 'lying' else kind), orient=orient)   # V0.9.50 a body-only video
                     rep = dict(media.TEXT_REPORT); text_notes = self._text_notes(rep)
+                    ir = dict(media.IDENTITY_REPORT)                             # 🧑 V0.9.114 someone else came and went
+                    if ir.get('others'):
+                        text_notes.append(f"🧑 Someone else is in {max(ir['others'])} of the {ir['frames']} frames looked at; this person is clearly the "
+                                          f"focus, so only frames where they were recognised were used ({ir.get('skipped_someone_else', 0)} frame(s) "
+                                          "showing only someone else were left out) and the 3 s clip is from a stretch without the other person.")
                     body_only = any(m.get('no_face') for m in made)              # V0.9.50 a body-only video: its clip too, marked so
                     face_in_clip = any(m.get('clip_shows_face') for m in made)   # 🎞 V0.9.88 the face fills too much to cut off: a clip of them, face and all
                     lower_only = bool(made) and all(m.get('kind') == 'lower' and m.get('no_face') for m in made) and not face_in_clip
