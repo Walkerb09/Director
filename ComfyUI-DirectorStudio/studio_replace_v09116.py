@@ -164,6 +164,7 @@ def shots_for(duration, start, seconds=None):
 
 # -- routes: planning a run can take minutes on the instance's CPU, so it runs as a job the page asks about ---------------
 JOBS = {}
+MAX_VIDEO = 2 * 1024 ** 3        # an outside video: up to 2 GB
 
 
 def register(routes, *, make_studio, project_lock=None):
@@ -177,7 +178,8 @@ def register(routes, *, make_studio, project_lock=None):
                 return s.replace_person(str(b.get('source') or '')[:120], str(b.get('character') or '')[:80], who=b.get('who') or 'main',
                                         start=float(b.get('start') or 0), seconds=float(b['seconds']) if b.get('seconds') else None,
                                         text=str(b.get('text') or '')[:600], lock=b.get('lock') or 'frame',
-                                        others=b.get('others') or 'out', others_as=[str(x)[:80] for x in (b.get('others_as') or [])][:3])
+                                        others=b.get('others') or 'out', others_as=[str(x)[:80] for x in (b.get('others_as') or [])][:3],
+                                        room=str(b.get('room') or 'video')[:80])
             if project_lock is None: res = go()
             else:
                 if not project_lock.acquire(timeout=600): raise ReplaceError('BUSY_WORKING: the Director is busy; try again in a moment')
@@ -196,6 +198,39 @@ def register(routes, *, make_studio, project_lock=None):
         jid = uuid.uuid4().hex[:12]; JOBS[jid] = {'done': False, 'at': time.time()}
         threading.Thread(target=run_job, args=(jid, slug, b), daemon=True).start()
         return web.json_response({'job': jid})
+
+    @routes.post('/director/api/p/{slug}/replace_person/video')        # 🌐 V0.9.118 an outside video (multipart: file, name, attest=yes)
+    async def replace_add_video(request):
+        import asyncio, os, tempfile as tf
+        slug = request.match_info['slug']
+        if not SLUG.match(slug): raise web.HTTPBadRequest(text='bad project id')
+        s = make_studio(slug); reader = await request.multipart(); fields = {}; tmp = None
+        try:
+            async for part in reader:
+                if part.name == 'file':
+                    suffix = Path(part.filename or 'outside.mp4').suffix.lower()[:6]
+                    if suffix not in ('.mp4', '.mov', '.m4v', '.webm', '.mkv'): raise web.HTTPBadRequest(text='OUTSIDE_VIDEO_MUST_BE_A_VIDEO')
+                    (s.root / 'uploads').mkdir(parents=True, exist_ok=True)
+                    fd, tmp = tf.mkstemp(suffix=suffix, dir=s.root / 'uploads'); size = 0
+                    with os.fdopen(fd, 'wb') as f:
+                        while True:
+                            chunk = await part.read_chunk(1 << 20)
+                            if not chunk: break
+                            size += len(chunk)
+                            if size > MAX_VIDEO: raise web.HTTPRequestEntityTooLarge(max_size=MAX_VIDEO, actual_size=size)
+                            f.write(chunk)
+                else: fields[part.name] = (await part.text())[:200]
+            if not tmp: raise web.HTTPBadRequest(text='no file')
+            def go():
+                if project_lock is None: return s.add_motion(tmp, name=fields.get('name', ''), attest=fields.get('attest') == 'yes', external=True)
+                if not project_lock.acquire(timeout=600): raise ReplaceError('BUSY_WORKING: the Director is busy; try again in a moment')
+                try: return s.add_motion(tmp, name=fields.get('name', ''), attest=fields.get('attest') == 'yes', external=True)
+                finally: project_lock.release()
+            try: mid = await asyncio.get_running_loop().run_in_executor(None, go)
+            except Exception as e: return web.Response(status=400, text=str(e)[:600])
+            return web.json_response({'id': 'mot:' + mid})
+        finally:
+            if tmp and os.path.exists(tmp): os.unlink(tmp)
 
     @routes.get('/director/api/p/{slug}/replace_person/{job}')
     async def replace_status(request):

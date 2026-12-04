@@ -439,7 +439,14 @@ details.more[open]{display:flex;flex-direction:column;gap:3px;padding-bottom:4px
       <div class="row" style="margin-top:6px"><button class="btn primary" id="filmWrite">🎬 Plan and write the film (Qwen)</button></div>
       <div id="filmOut"></div></details>
     <details class="card" id="replaceBox" style="margin-top:10px"><summary>🔁 Replace a person in your video</summary>
-      <div class="small mute" style="margin:4px 0">One of your characters takes the place of a person in one of your videos: they move exactly like that person, in the same room, seen from the same view. H3 makes each shot again (a re-performance, not a pixel swap), one shot per ~3 s of the video, up to ~15 s. Only the movement is copied, never the person's look: their face is covered. Your own videos only, and only people who are fine with it.</div>
+      <details style="margin:4px 0"><summary class="small">🌐 Add an outside video (one you didn't film)</summary>
+        <div class="row small" style="gap:6px;flex-wrap:wrap;margin-top:4px">
+          <input type="file" id="rpExtFile" accept="video/*"> <input id="rpExtName" placeholder="name (optional)" style="width:140px">
+          <label><input type="checkbox" id="rpExtOk"> It isn't AI-generated, I'm allowed to use it for my own projects, and everyone I put into it agrees.</label>
+          <button class="btn" id="rpExtAdd">Add it</button></div>
+        <div class="small mute">An outside video only ever gives movement (its faces are always covered) and, if you want, its room. It never becomes anyone's reference. AI-made videos are refused.</div>
+      </details>
+      <div class="small mute" style="margin:4px 0">One of your characters takes the place of a person in a video (yours, or an outside one you added above): they move exactly like that person, in the same room (or one of your places), seen from the same view. H3 makes each shot again (a re-performance, not a pixel swap), one shot per ~3 s of the video, up to ~15 s. Only the movement is copied, never the person's look: their face is covered. Only people who are fine with it.</div>
       <div class="row" style="gap:6px;flex-wrap:wrap">
         <label class="small">Video <select id="rpSrc" style="max-width:260px"></select></label>
         <label class="small">Person <select id="rpWho"><option value="main">the main person (found by face)</option><option value="left">the one on the left</option><option value="middle">the one in the middle</option><option value="right">the one on the right</option></select></label>
@@ -449,6 +456,7 @@ details.more[open]{display:flex;flex-direction:column;gap:3px;padding-bottom:4px
         <label class="small">From second <input id="rpStart" type="number" min="0" step="0.5" value="0" style="width:64px"></label>
         <label class="small">How long (s, empty = to the end, max ~15) <input id="rpSec" type="number" min="1" max="15" step="0.5" style="width:64px"></label>
         <label class="small">View <select id="rpLock"><option value="frame">🔒 same view, camera still</option><option value="angle">📷 same angle</option></select></label>
+        <label class="small">Room <select id="rpRoom"><option value="video">the video's room (people taken out)</option></select></label>
       </div>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">
         <label class="small">Other people <select id="rpOthers"><option value="out">leave them out</option><option value="keep">keep them in (they move as in the video)</option></select></label>
@@ -1703,16 +1711,25 @@ async function fillReplace(){ if(!P) return;
     for(const x of r.sources||[]) s.append(el('option',{value:x.id},x.label+(x.seconds?` (${(+x.seconds).toFixed(1)} s)`:'')));
     if(!(r.sources||[]).length) s.append(el('option',{value:''},'(add a video of yours first: a person\'s original video or a movement video)'));
     if(keep) s.value=keep; }catch(e){}
+  const rm=$('#rpRoom'), k3=rm.value; rm.innerHTML=''; rm.append(el('option',{value:'video'},"the video's room (people taken out)"));
+  for(const L of ((DATA&&DATA.locations)||[]).filter(L=>!L.retired)) rm.append(el('option',{value:L.id},'your place: '+L.name)); if(k3) rm.value=k3;
   const cs=((DATA&&DATA.characters)||[]).filter(c=>!c.retired), ch=$('#rpChar'), k2=ch.value; ch.innerHTML='';
   for(const c of cs) ch.append(el('option',{value:c.id},c.name)); if(k2) ch.value=k2;
   const as=$('#rpAs'), was=new Set([...as.querySelectorAll('input:checked')].map(i=>i.value)); as.innerHTML='';
   for(const c of cs) as.append(el('label',{style:'margin-right:6px'},el('input',{type:'checkbox',value:c.id,...(was.has(c.id)?{checked:''}:{})}),' '+c.name)); }
 $('#replaceBox').addEventListener('toggle',e=>{ if(e.target.open) fillReplace(); });
+$('#rpExtAdd').addEventListener('click',async()=>{ const f=$('#rpExtFile').files[0], b=$('#rpExtAdd');      // 🌐 V0.9.118
+  if(!f){ toast('Pick the video file first.',true); return; } if(!$('#rpExtOk').checked){ toast('Tick the box to confirm it first.',true); return; }
+  const fd=new FormData(); fd.append('file',f); fd.append('name',$('#rpExtName').value||''); fd.append('attest','yes');
+  b.disabled=true; toast('🌐 Checking and adding '+f.name+' …');
+  try{ const r=await api(`/p/${P}/replace_person/video`,{method:'POST',body:fd}); await fillReplace(); $('#rpSrc').value=r.id; $('#rpExtFile').value=''; $('#rpExtOk').checked=false;
+    toast('🌐 Added. It is picked as the video now.'); }
+  catch(e){ toast(plain(e.message),true); } finally{ b.disabled=false; } });
 $('#rpOthers').addEventListener('change',e=>{ $('#rpAsBox').style.display=e.target.value==='keep'?'':'none'; });
 $('#rpGo').addEventListener('click',async()=>{ const b=$('#rpGo'), out=$('#rpOut'); if(!$('#rpSrc').value){ toast('Pick one of your videos first.',true); return; }
   const as=[...$('#rpAs').querySelectorAll('input:checked')].map(i=>i.value).filter(v=>v!==$('#rpChar').value);
   const body={source:$('#rpSrc').value, who:$('#rpWho').value, character:$('#rpChar').value, start:parseFloat($('#rpStart').value)||0,
-    seconds:parseFloat($('#rpSec').value)||null, lock:$('#rpLock').value, others:$('#rpOthers').value, others_as:$('#rpOthers').value==='keep'?as:[], text:$('#rpText').value};
+    seconds:parseFloat($('#rpSec').value)||null, lock:$('#rpLock').value, room:$('#rpRoom').value||'video', others:$('#rpOthers').value, others_as:$('#rpOthers').value==='keep'?as:[], text:$('#rpText').value};
   b.disabled=true; out.textContent='🔁 Finding the person, making the empty room and the motion clips… this takes a few minutes on the instance.';
   try{ const {job}=await api(`/p/${P}/replace_person`,{method:'POST',body});
     for(;;){ await new Promise(r=>setTimeout(r,3000)); const j=await api(`/p/${P}/replace_person/${job}`);

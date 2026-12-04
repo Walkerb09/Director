@@ -57,6 +57,17 @@ Then restart ComfyUI. The banner at the top of `/director` checks everything: th
   - In words: "replace Grandpa with Lucia", "Lucia instead of Maya", "without Grandpa". Earlier direction is rewritten for the new cast.
   - Everything is undoable, and earlier shots keep what they used.
 
+## New in V0.9.118
+
+- 🌐 **Outside videos for 🔁 Replace a person**: "🌐 Add an outside video" in the panel takes a video you didn't film (upload
+  the file; the Director doesn't download from websites). It has its own confirmation (it isn't AI-generated, you're allowed
+  to use it for your own projects, and everyone you put into it agrees) instead of "my original", and the same checks still
+  refuse generated files (Director / ComfyUI takes, generation metadata, frames that match generated ones). An outside video
+  only ever gives movement and, if you want, its room: in its 🎞 motion clip the faces are always covered (even when a shot
+  asks to keep them), and it never becomes anyone's reference. It shows as 🌐 in the video lists.
+- 🔁 **Room**: the video's room (people taken out) or one of your places.
+- The upload lives in studio_replace_v09116.py's own routes, so studio_routes_v080.py is unchanged.
+
 ## New in V0.9.117
 
 - 🔒 **Locked shots no longer cut in closer.** A shot that stays in one frame (🔒 film, or the single-shot 🔒 Lock) still asked

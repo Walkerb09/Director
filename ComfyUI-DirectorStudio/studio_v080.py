@@ -2205,7 +2205,7 @@ class Studio:
                                    'plate_signature': [round(float(x), 5) for x in media.small_hist(im).flatten()], 'rgb_stats': media.rgb_stats([im])})
         return lid
 
-    def replace_person(self, source, character, who='main', start=0.0, seconds=None, text='', lock='frame', others='out', others_as=()):
+    def replace_person(self, source, character, who='main', start=0.0, seconds=None, text='', lock='frame', others='out', others_as=(), room='video'):
         """🔁 V0.9.116 Replace a person in your video with one of your characters: a run of shots (one per ~3 s of the video)
         in which the character moves exactly like that person, in the same room, seen from the same locked view. Each shot's
         motion clip holds ONLY that person (found and followed by face), face covered; the other people are left out (add
@@ -2219,6 +2219,9 @@ class Studio:
         if not ch or ch.get('retired'): raise StudioError('REPLACE_PICK_ONE_OF_YOUR_CHARACTERS')
         if lock not in ('frame', 'angle'): raise StudioError('REPLACE_LOCK_IS_FRAME_OR_ANGLE')
         if others not in ('out', 'keep'): raise StudioError('REPLACE_OTHERS_IS_OUT_OR_KEEP')
+        if room != 'video':                                 # 🌐 V0.9.118 or one of your places instead of the video's room
+            L = st['locations'].get(room)
+            if not L or L.get('retired'): raise StudioError('REPLACE_ROOM_IS_THE_VIDEO_OR_ONE_OF_YOUR_PLACES')
         cast_more = []
         for o in others_as or ():
             c = st['characters'].get(o) or next((c for c in st['characters'].values() if same_name(c['name'], o)), None)
@@ -2232,14 +2235,14 @@ class Studio:
         try:
             n, seconds = rp.shots_for(dur, start, seconds)
             emb = rp.target(f, start, seconds, who, duration=dur or None)
-            plate, pinfo = rp.room_plate(f, start, seconds)
+            plate, pinfo = rp.room_plate(f, start, seconds) if room == 'video' else (None, {'still_camera': None})
         except rp.ReplaceError as e: raise StudioError(str(e))
         side = rp.where(f, start, seconds, emb) if others == 'keep' else None
         n_others = rp.others_count(f, start, seconds, emb) if others == 'keep' else 0
         person = hashlib.sha256(np.asarray(emb, np.float32).tobytes()).hexdigest()[:16]
         (self.root / 'replace').mkdir(exist_ok=True); np.save(self.root / 'replace' / f'{person}.npy', np.asarray(emb, np.float32))
-        lid = self._plate_location(plate, f"{src['sha256']}@{start:g}", 'Room of ' + Path(src.get('file') or 'your video').stem[:30],
-                                   'USER_ATTESTED_ORIGINAL', src['sha256'])
+        lid = room if room != 'video' else self._plate_location(plate, f"{src['sha256']}@{start:g}", 'Room of ' + Path(src.get('file') or 'your video').stem[:30],
+                                   'USER_ATTESTED_EXTERNAL' if src.get('external') else 'USER_ATTESTED_ORIGINAL', src['sha256'])
         name = ch['name']; shots = []; notes = []
         for i in range(n):
             s0 = round(start + i * rp.STEP, 2)
@@ -2266,7 +2269,9 @@ class Studio:
             shots.append({'shot': p['shot'], 'take': p['take'], 'start': s0, 'action': p.get('action')})
         if not shots: raise StudioError(notes[0] if notes else 'REPLACE_NOTHING_PLANNED')
         notes.insert(0, f"🔁 {len(shots)} shot(s) from {start:g} s to {start + seconds:g} s of {src['label']}; the room is "
-                        + ('combined from several frames (still camera)' if pinfo['still_camera'] else 'from the first frame (the camera moves)')
+                        + (f"your place {st['locations'][room]['name']}" if room != 'video' else
+                           'combined from several frames (still camera)' if pinfo['still_camera'] else 'from the first frame (the camera moves)')
+                        + ('; faces in the outside video are always covered' if src.get('external') else '')
                         + ('; the other people are left out' if others == 'out' else
                            f"; the other people stay in" + (f", played by {' and '.join(cast_more)}" if cast_more else ' (as unnamed people: their faces are covered and never copied)')))
         return {'shots': shots, 'place': lid, 'notes': notes}
@@ -3718,9 +3723,10 @@ class Studio:
         for m in st['motions'].values():
             if m.get('removed') or m['sha256'] in st['generated_sha']: continue
             f = self.root / 'motions' / m['file']
-            out.append({'id': 'mot:' + m['id'], 'label': f"movement video \"{m['name']}\"" + ('' if f.is_file() else ' (not on this instance: add it again)'),
+            out.append({'id': 'mot:' + m['id'], 'label': (f"🌐 outside video \"{m['name']}\"" if m.get('external') else f"movement video \"{m['name']}\"")
+                        + ('' if f.is_file() else ' (not on this instance: add it again)'),
                         'kind': 'movement', 'path': str(f), 'sha256': m['sha256'], 'file': m['file'], 'seconds': m.get('seconds'),
-                        **({} if f.is_file() else {'missing': True})})
+                        **({'external': True} if m.get('external') else {}), **({} if f.is_file() else {'missing': True})})
         return out
 
     def _source_file_ok(self, src, code):
@@ -3733,10 +3739,14 @@ class Studio:
         if media.sha256(f) != src['sha256']: raise StudioError(f"{code}_CHANGED: {src['label']} is not the same file any more: add it again")
         return f
 
-    def add_motion(self, path, *, name='', attest=False):
+    def add_motion(self, path, *, name='', attest=False, external=False):
         """Add a movement video of yours (🎭): e.g. you acting out how someone should move. It must be YOUR original (same
-        gate as every reference: never generated, never from ComfyUI/output). Only its stick figures ever reach H3."""
+        gate as every reference: never generated, never from ComfyUI/output). Only its stick figures ever reach H3.
+        🌐 V0.9.118 external=True: a video you didn't film (a clip from elsewhere), confirmed as not AI-generated, yours to use
+        and with everyone you put into it agreeing. The same checks refuse generated files. It only ever gives movement (faces
+        always covered) and a room; it is never anyone's reference."""
         import studio_pose_v0921 as ps
+        if external and not attest: raise StudioError('CONFIRM_THE_OUTSIDE_VIDEO_IS_NOT_AI_GENERATED_AND_YOURS_TO_USE')
         h = self._gate(path, attest)
         st = self.state(); mid = h[:16]
         if mid in st['motions'] and not st['motions'][mid].get('removed'):
@@ -3750,7 +3760,8 @@ class Studio:
         if not f.exists(): shutil.copyfile(path, f)
         name = ' '.join(str(name or Path(path).stem).split())[:60] or 'movement'
         self._append('MOTION_ADDED', {'id': mid, 'name': name, 'file': f.name, 'sha256': h, 'seconds': round(frames / 24, 2),
-                                      'provenance': 'USER_ATTESTED_ORIGINAL'})
+                                      'provenance': 'USER_ATTESTED_EXTERNAL_MOTION_ONLY' if external else 'USER_ATTESTED_ORIGINAL',
+                                      **({'external': True} if external else {})})
         return mid
 
     def remove_motion(self, mid):
@@ -3919,6 +3930,7 @@ class Studio:
         src, f, owner = self._motion_source(st, clip)
         face = clip.get('face') or 'auto'
         cover = True if face == 'cover' else False if face == 'keep' else not (owner and who and owner == who)
+        if src.get('external'): cover = True                # 🌐 V0.9.118 an outside video's faces never reach H3
         start = max(0.0, round(float(clip.get('start') or 0), 2))
         person = clip.get('person'); mask_fn = None
         if person:                                         # 🔁 V0.9.116 only the person you're replacing, followed by face
