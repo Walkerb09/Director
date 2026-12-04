@@ -5643,7 +5643,37 @@ class Studio:
     # ⏱ V0.9.48: a shot that opens on your picture gets its first seconds to move everyone from the picture into place
     LEAD_IN = ('In the first {s:g} seconds everyone moves calmly and directly from where they are in that first frame to where this '
                'shot needs them; the action of the shot starts right after that.')
+    # 🔒 V0.9.117 a shot that stays in one frame asks for NO other framing and NO camera move: a framing word ("close-up of …")
+    # or the handheld line next to "the frame never changes" made H3 open on the frame and then cut in closer
+    LOCK_FRAMING = ('The framing stays exactly that of the first frame, from the first frame to the last: no cut, no zoom, no push-in, '
+                    'no reframing; a person is only as close or as far as they walk.')
+    LOCK_CAMERA = 'The camera stands still on a tripod.'
+    FRAMING_WORDS = re.compile(r"\b(?:an? |the )?(?:extreme |tight |medium |full |wide |slow )?(?:close[- ]?up|medium(?:[- ]close)?(?: shot)?|wide(?: shot)?|"
+                               r"two[- ]shot|over[- ]the[- ]shoulder(?: shot)?|low[- ]angle(?: shot)?|high[- ]angle(?: shot)?|establishing shot|full shot|"
+                               r"push[- ]in|zoom[- ]in|dolly[- ]in)\s+(?:of|on|to|onto)\s+", re.I)
+
+    @classmethod
+    def _unframed(cls, text):
+        """'Close-up of Maya as she smiles.' -> 'Maya as she smiles.' (the action stays, the framing order goes)"""
+        keep = []
+        for sent in re.split(r'(?<=[.!?])\s+', str(text or '')):
+            cut = cls.FRAMING_WORDS.sub('', sent)
+            if cut != sent and re.fullmatch(r"(?:[A-Z][\w'-]*\s*){1,3}[.!?:]?", cut.strip()): continue   # 'Medium shot of Maya.' was only a framing order
+            keep.append(cut)
+        s = ' '.join(keep)
+        s = re.sub(r'(?:^|(?<=[.!?]\s))(?:an? |the )?(?:extreme |tight |medium |full |wide )?(?:close[- ]?up|medium shot|wide shot|two[- ]shot|'
+                   r'establishing shot|full shot)[.:]\s*', '', s, flags=re.I)
+        return s[:1].upper() + s[1:] if s else s
+
     def _compose(self, st, spec, cast, loc, refs, continuity, lessons, videos, bg, frames, loras, extend=None, audios=None, start=False, end=False):
+        if spec.get('frame_lock') and not spec.get('_lock_done'):
+            spec = {**spec, '_lock_done': True, 'framing': None, 'actions': [self._unframed(a) for a in spec.get('actions') or []]}
+            spec.pop('framing_who', None)
+            pr = self._compose(st, spec, cast, loc, refs, continuity, lessons, videos, bg, frames, loras, extend=extend, audios=audios, start=start, end=end)
+            import studio_prompts_v094 as P
+            for a in (P.FRAMING_REAL_NONE, P.FRAMING[None]): pr = pr.replace(a, self.LOCK_FRAMING)
+            for a in (P.REAL_CAMERA, P.LIVELY_CAMERA): pr = pr.replace(a, self.LOCK_CAMERA)
+            return pr
         import studio_motionclip_v0977 as mclip                      # 🎞 V0.9.77 the motion clip gets its own line, after the composer
         motion = [(i + 1, r) for i, r in enumerate(videos or []) if r in st['refs'] and st['refs'][r].get('kind') == mclip.KIND]
         if motion:

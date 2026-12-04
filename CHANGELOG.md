@@ -2,6 +2,17 @@
 
 Newest first. (The same notes are in ComfyUI-DirectorStudio/README.md.)
 
+## New in V0.9.117
+
+- 🔒 **Locked shots no longer cut in closer.** A shot that stays in one frame (🔒 film, or the single-shot 🔒 Lock) still asked
+  H3 for a framing ("A close-up on Maya: face and shoulders", from your words, the chips or the film writer's per-shot
+  framing) and said "the camera is handheld and moves gently" right next to "the camera never moves and the frame never
+  changes". H3 settled it by opening on your frame and cutting in to a closer one. Now such a shot says the framing stays
+  exactly that of the first frame (no cut, no zoom, no push-in, no reframing), the camera stands still on a tripod, and
+  framing orders at the start of the direction ("Close-up of Maya as …", "Medium shot of Maya.") are taken out (the action
+  stays). A camera move you ask for on a single shot still wins (then it isn't frame-locked, as since V0.9.113). Done after
+  the prompt is put together, so your edited studio_prompts_v094.py is unchanged.
+
 ## New in V0.9.116
 
 - 🔁 **Replace a person in your video** (its own panel above the storyboard): pick one of your videos, the person (the main
