@@ -43,7 +43,8 @@ def parse(pose):
     if not m: return None, pose
     face, with_pose, src = m.group(1) or 'auto', bool(m.group(2)), m.group(3)
     clip = {'source': src, 'start': max(0.0, round(float(pose.get('start') or 0), 2)), 'face': face,
-            **({'who': pose['who']} if pose.get('who') else {})}
+            **({'who': pose['who']} if pose.get('who') else {}),
+            **({'person': str(pose['person'])[:40]} if pose.get('person') else {})}       # 🔁 V0.9.116 only this person moves
     return clip, ({**pose, 'source': src} if with_pose else 'none')
 
 def key_of(source_sha, start, cover):

@@ -42,6 +42,10 @@ try:
         import studio_motionclip_v0977 as _mc
         _mc.register(PromptServer.instance.routes, make_studio=_mk, project_lock=getattr(_routes, '_LOCK', None))
     except Exception as _e: print('[DirectorStudio] motion clip preview skipped:', type(_e).__name__, _e)
+    try:                  # 🔁 V0.9.116 replace a person in your video: its own routes too
+        import studio_replace_v09116 as _rp
+        _rp.register(PromptServer.instance.routes, make_studio=_mk, project_lock=getattr(_routes, '_LOCK', None))
+    except Exception as _e: print('[DirectorStudio] replace a person skipped:', type(_e).__name__, _e)
 except Exception as _e:   # never break ComfyUI startup
     print('[DirectorStudio] not loaded:', type(_e).__name__, _e)
 

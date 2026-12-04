@@ -1980,7 +1980,7 @@ class Studio:
         loras = self.loras_for(st, cast)
         if videos and not extend: ref_why.append(f'{len(videos)} original 3 s (73-frame) reference clip(s) for motion and identity')
         if clip_req is None and not pose_given and mode in ('revise', 'retake') and prev_plan and shot == prev_plan['shot'] and prev_plan.get('motion_clip'):
-            clip_req = {k: prev_plan['motion_clip'][k] for k in ('source', 'start', 'face', 'who') if prev_plan['motion_clip'].get(k) is not None}   # a new take keeps its clip
+            clip_req = {k: prev_plan['motion_clip'][k] for k in ('source', 'start', 'face', 'who', 'person') if prev_plan['motion_clip'].get(k) is not None}   # a new take keeps its clip
         motion_rec = None
         if clip_req:                                                # 🎞 V0.9.77 your clip itself, people cut out on grey, as the last <Video>
             mref, motion_rec, why = self._motion_ref(st, clip_req, cast, spec)
@@ -2181,6 +2181,95 @@ class Studio:
                                    'angle': 0, 'people_in_plate': 0, 'people_removed': round(frac, 3),
                                    'plate_signature': [round(float(x), 5) for x in media.small_hist(im).flatten()], 'rgb_stats': media.rgb_stats([im])})
         return lid
+
+    def _plate_location(self, im, key, label, provenance, source_sha):
+        """🔁 V0.9.116 an empty-room picture (people taken out by ordinary image processing) -> a place whose one photo is it.
+        The same key gives the same place again."""
+        import cv2
+        st = self.state()
+        for L in st['locations'].values():
+            if L.get('frame_of') == key and not L.get('retired'): return L['id']
+        dest = self.input_dir / self.input_sub; dest.mkdir(parents=True, exist_ok=True)
+        name = f"frameplate_{hashlib.sha256(key.encode()).hexdigest()[:10]}.png"
+        if not cv2.imwrite(str(dest / name), im): raise StudioError('COULD_NOT_WRITE_THE_FRAME_PLATE')
+        h = media.sha256(dest / name)
+        base = label[:48]; lname, k2 = base, 2
+        while any(same_name(L['name'], lname) for L in st['locations'].values()): lname = f'{base} ({k2})'; k2 += 1
+        lid = 'loc_' + slug(lname)
+        while lid in st['locations']: lid += '_x'
+        self._append('LOCATION_ADDED', {'id': lid, 'name': lname[:60], 'frame_of': key,
+                                        'description': 'the room exactly as in your video, seen from the same spot, with nobody in it'})
+        self._append('REF_ADDED', {'id': f'ref_{h[:10]}_frameplate', 'owner': lid, 'kind': 'location', 'alt': False, 'variant': 'frame_plate',
+                                   'file': name, 'sha256': h, 'input_name': f'{self.input_sub}/{name}', 'source_sha256': source_sha,
+                                   'source_kind': 'video', 'provenance': provenance + '_PEOPLE_REMOVED', 'angle': 0, 'people_in_plate': 0,
+                                   'plate_signature': [round(float(x), 5) for x in media.small_hist(im).flatten()], 'rgb_stats': media.rgb_stats([im])})
+        return lid
+
+    def replace_person(self, source, character, who='main', start=0.0, seconds=None, text='', lock='frame', others='out', others_as=()):
+        """🔁 V0.9.116 Replace a person in your video with one of your characters: a run of shots (one per ~3 s of the video)
+        in which the character moves exactly like that person, in the same room, seen from the same locked view. Each shot's
+        motion clip holds ONLY that person (found and followed by face), face covered; the other people are left out (add
+        characters for them like in any shot). others='keep': everyone else stays in the shot and moves as in your video
+        (their faces covered, never copied); others_as: your characters who play them (else H3 shows unnamed people).
+        Your videos only. -> {'shots': [...], 'place', 'notes'}."""
+        import studio_replace_v09116 as rp, studio_motionclip_v0977 as mclip
+        st = self.state()
+        src, f, owner = self._motion_source(st, {'source': source})
+        ch = st['characters'].get(character) or next((c for c in st['characters'].values() if same_name(c['name'], character)), None)
+        if not ch or ch.get('retired'): raise StudioError('REPLACE_PICK_ONE_OF_YOUR_CHARACTERS')
+        if lock not in ('frame', 'angle'): raise StudioError('REPLACE_LOCK_IS_FRAME_OR_ANGLE')
+        if others not in ('out', 'keep'): raise StudioError('REPLACE_OTHERS_IS_OUT_OR_KEEP')
+        cast_more = []
+        for o in others_as or ():
+            c = st['characters'].get(o) or next((c for c in st['characters'].values() if same_name(c['name'], o)), None)
+            if not c or c.get('retired'): raise StudioError(f'REPLACE_PICK_ONE_OF_YOUR_CHARACTERS: {str(o)[:40]}')
+            if c['id'] == ch['id'] if ch else False: raise StudioError('REPLACE_THE_SAME_CHARACTER_TWICE')
+            cast_more.append(c['name'])
+        if cast_more and others != 'keep': raise StudioError('REPLACE_OTHERS_AS_NEEDS_KEEP: choose "keep them in" to cast the other people')
+        start = max(0.0, round(float(start or 0), 2))
+        try: dur = float(media.probe(f).get('duration') or 0)
+        except Exception: dur = 0.0
+        try:
+            n, seconds = rp.shots_for(dur, start, seconds)
+            emb = rp.target(f, start, seconds, who, duration=dur or None)
+            plate, pinfo = rp.room_plate(f, start, seconds)
+        except rp.ReplaceError as e: raise StudioError(str(e))
+        side = rp.where(f, start, seconds, emb) if others == 'keep' else None
+        n_others = rp.others_count(f, start, seconds, emb) if others == 'keep' else 0
+        person = hashlib.sha256(np.asarray(emb, np.float32).tobytes()).hexdigest()[:16]
+        (self.root / 'replace').mkdir(exist_ok=True); np.save(self.root / 'replace' / f'{person}.npy', np.asarray(emb, np.float32))
+        lid = self._plate_location(plate, f"{src['sha256']}@{start:g}", 'Room of ' + Path(src.get('file') or 'your video').stem[:30],
+                                   'USER_ATTESTED_ORIGINAL', src['sha256'])
+        name = ch['name']; shots = []; notes = []
+        for i in range(n):
+            s0 = round(start + i * rp.STEP, 2)
+            if others == 'keep':
+                k = max(n_others, len(cast_more))
+                who_words = f"the person {side} in the motion reference" if side else "the person you picked in the motion reference"
+                words = (f"{name} takes the place of {who_words} and does exactly what they do, move for move and in time. "
+                         + (f"{' and '.join(cast_more)} {'play' if len(cast_more) > 1 else 'plays'} the other "
+                            + ('people' if k > 1 else 'person') + ' and move exactly as they do there. ' if cast_more else
+                            ('The other people in the motion reference stay in the shot and move exactly as they do there. ' if k else ''))
+                         + "Same place, same framing." + (f' {text.strip()}' if text.strip() else '') + (' It carries straight on from the shot before.' if i else ''))
+                pose = {'source': f'clip,cover:{source}', 'start': s0, 'who': name}
+            else:
+                words = (f"{name} does exactly what the person in the motion reference does, move for move and in time, in this same place and "
+                         "the same framing." + (f' {text.strip()}' if text.strip() else '') + (' It carries straight on from the shot before.' if i else ''))
+                pose = {'source': f'clip,cover:{source}', 'start': s0, 'who': name, 'person': person}
+            try:
+                p = self.plan(words, people=[name] + cast_more, mode='next', background=lid, pose=pose,
+                              _extra={'film_angle': True, **({'film_lock': True} if lock == 'frame' else {}),
+                                      'replaced': {'source': source, 'who': who, 'start': s0, 'part': i + 1, 'of': n, 'others': others,
+                                                   **({'others_as': cast_more} if cast_more else {})}})
+            except StudioError as e:
+                notes.append(f'Part {i + 1} of {n} ({s0:g} s) could not be planned: {e}'); break
+            shots.append({'shot': p['shot'], 'take': p['take'], 'start': s0, 'action': p.get('action')})
+        if not shots: raise StudioError(notes[0] if notes else 'REPLACE_NOTHING_PLANNED')
+        notes.insert(0, f"🔁 {len(shots)} shot(s) from {start:g} s to {start + seconds:g} s of {src['label']}; the room is "
+                        + ('combined from several frames (still camera)' if pinfo['still_camera'] else 'from the first frame (the camera moves)')
+                        + ('; the other people are left out' if others == 'out' else
+                           f"; the other people stay in" + (f", played by {' and '.join(cast_more)}" if cast_more else ' (as unnamed people: their faces are covered and never copied)')))
+        return {'shots': shots, 'place': lid, 'notes': notes}
 
     def positions_guess(self, items):
         """📍 V0.9.49 for each {text, people, positions?}: where the text puts everyone (the setter starts from it), who the
@@ -3831,8 +3920,14 @@ class Studio:
         face = clip.get('face') or 'auto'
         cover = True if face == 'cover' else False if face == 'keep' else not (owner and who and owner == who)
         start = max(0.0, round(float(clip.get('start') or 0), 2))
-        dest = self.input_dir / self.input_sub / ('motion_' + mclip.key_of(src['sha256'], start, cover) + '.mp4')   # beside the refs: served like them
-        try: info = mclip.make(f, dest, start=start, cover_faces=cover)
+        person = clip.get('person'); mask_fn = None
+        if person:                                         # 🔁 V0.9.116 only the person you're replacing, followed by face
+            import studio_replace_v09116 as rp
+            fp = self.root / 'replace' / f'{person}.npy'
+            if not fp.is_file(): raise StudioError('REPLACE_PERSON_FINGERPRINT_MISSING: plan the replacement again')
+            mask_fn = rp.one_person_mask(np.load(fp))
+        dest = self.input_dir / self.input_sub / ('motion_' + mclip.key_of(src['sha256'], start, cover) + (f'_p{person[:10]}' if person else '') + '.mp4')
+        try: info = mclip.make(f, dest, start=start, cover_faces=cover, mask_fn=mask_fn)
         except (mclip.MotionClipError, FileNotFoundError) as e: raise StudioError(str(e))
         return dest, info, src, cover
 
@@ -3867,7 +3962,7 @@ class Studio:
                                            'source_sha256': src['sha256'], 'start': info['start'], 'faces_covered': cover, 'who_name': name, 'audio': False,
                                            'people': self.movers_in(src['path'], src['sha256']) or 1})
         rec = {'source': src['id'], 'label': src['label'], 'start': info['start'], 'face': clip.get('face') or 'auto', 'faces_covered': cover,
-               'who': name, 'ref': rid, 'seconds': info['seconds']}
+               'who': name, 'ref': rid, 'seconds': info['seconds'], **({'person': clip['person']} if clip.get('person') else {})}
         why = (f"🎞 {name + ' moves' if name else 'moves'} like {src['label']} from {info['start']:g} s: that clip itself goes to H3 as the last "
                f"<Video>, people cut out on grey" + (', faces covered' if cover else ', faces kept (it is their own video)' if (clip.get('face') or 'auto') == 'auto' else ', faces kept')
                + (f"; it is {info['short_by'] / 24:.1f} s short of 3 s" if info.get('short_by') else ''))

@@ -438,6 +438,25 @@ details.more[open]{display:flex;flex-direction:column;gap:3px;padding-bottom:4px
       <label class="chk small" id="filmResearchRow" title="🔎 Before Qwen plans, the Director searches the web for current advice on staging this KIND of scene (where people stand, screen direction, eyelines, framing, camera moves) and gives Qwen what it finds as notes. Only generic craft searches go out (e.g. &quot;two-person argument scene&quot;): never your brief, names or photos. Needs BRAVE_API_KEY or TAVILY_API_KEY in your Vast account's environment variables."><input type="checkbox" id="filmResearch" data-k="film:research"> 🔎 Research staging on the web first <span class="mute" id="filmResearchSay"></span></label>
       <div class="row" style="margin-top:6px"><button class="btn primary" id="filmWrite">🎬 Plan and write the film (Qwen)</button></div>
       <div id="filmOut"></div></details>
+    <details class="card" id="replaceBox" style="margin-top:10px"><summary>🔁 Replace a person in your video</summary>
+      <div class="small mute" style="margin:4px 0">One of your characters takes the place of a person in one of your videos: they move exactly like that person, in the same room, seen from the same view. H3 makes each shot again (a re-performance, not a pixel swap), one shot per ~3 s of the video, up to ~15 s. Only the movement is copied, never the person's look: their face is covered. Your own videos only, and only people who are fine with it.</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <label class="small">Video <select id="rpSrc" style="max-width:260px"></select></label>
+        <label class="small">Person <select id="rpWho"><option value="main">the main person (found by face)</option><option value="left">the one on the left</option><option value="middle">the one in the middle</option><option value="right">the one on the right</option></select></label>
+        <label class="small">Becomes <select id="rpChar"></select></label>
+      </div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">
+        <label class="small">From second <input id="rpStart" type="number" min="0" step="0.5" value="0" style="width:64px"></label>
+        <label class="small">How long (s, empty = to the end, max ~15) <input id="rpSec" type="number" min="1" max="15" step="0.5" style="width:64px"></label>
+        <label class="small">View <select id="rpLock"><option value="frame">🔒 same view, camera still</option><option value="angle">📷 same angle</option></select></label>
+      </div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">
+        <label class="small">Other people <select id="rpOthers"><option value="out">leave them out</option><option value="keep">keep them in (they move as in the video)</option></select></label>
+        <span id="rpAsBox" class="small" style="display:none">played by: <span id="rpAs"></span> <span class="mute">(none ticked: unnamed people)</span></span>
+      </div>
+      <textarea id="rpText" rows="2" style="width:100%;margin-top:4px" placeholder="Optional: anything else for every shot (what they wear, the mood, a line of dialogue)"></textarea>
+      <div class="row" style="gap:6px;margin-top:4px"><button class="btn" id="rpGo">🔁 Plan the replacement</button><span id="rpOut" class="small"></span></div>
+    </details>
     <details class="card" id="boardBox" style="margin-top:10px"><summary>📋 Storyboard: plan a whole scene (one shot per line)</summary>
       <div class="small mute">One shot per line, or paste a dialogue script (Name: line). Long lines are split into shots that can be said naturally.</div>
       <textarea id="boardText" placeholder="The barista hands Ava a coffee&#10;Ava laughs&#10;close-up on Leo, he looks nervous&#10;&#10;or a script:&#10;Maya: How was the war, Grandpa?&#10;(Grandpa looks away.)&#10;Grandpa: Long. Longer than anyone tells you."></textarea>
@@ -1678,6 +1697,28 @@ function drawLearned(){ const box=$('#learned'); box.innerHTML=''; if(!DATA) ret
   box.append(el('div',{class:'learned'},left,right)); }
 
 $('#intensity').addEventListener('input',e=>$('#intensityLabel').textContent=INT[e.target.value]);
+// 🔁 V0.9.116 replace a person in your video
+async function fillReplace(){ if(!P) return;
+  try{ const r=await api(`/p/${P}/pose`); const s=$('#rpSrc'), keep=s.value; s.innerHTML='';
+    for(const x of r.sources||[]) s.append(el('option',{value:x.id},x.label+(x.seconds?` (${(+x.seconds).toFixed(1)} s)`:'')));
+    if(!(r.sources||[]).length) s.append(el('option',{value:''},'(add a video of yours first: a person\'s original video or a movement video)'));
+    if(keep) s.value=keep; }catch(e){}
+  const cs=((DATA&&DATA.characters)||[]).filter(c=>!c.retired), ch=$('#rpChar'), k2=ch.value; ch.innerHTML='';
+  for(const c of cs) ch.append(el('option',{value:c.id},c.name)); if(k2) ch.value=k2;
+  const as=$('#rpAs'), was=new Set([...as.querySelectorAll('input:checked')].map(i=>i.value)); as.innerHTML='';
+  for(const c of cs) as.append(el('label',{style:'margin-right:6px'},el('input',{type:'checkbox',value:c.id,...(was.has(c.id)?{checked:''}:{})}),' '+c.name)); }
+$('#replaceBox').addEventListener('toggle',e=>{ if(e.target.open) fillReplace(); });
+$('#rpOthers').addEventListener('change',e=>{ $('#rpAsBox').style.display=e.target.value==='keep'?'':'none'; });
+$('#rpGo').addEventListener('click',async()=>{ const b=$('#rpGo'), out=$('#rpOut'); if(!$('#rpSrc').value){ toast('Pick one of your videos first.',true); return; }
+  const as=[...$('#rpAs').querySelectorAll('input:checked')].map(i=>i.value).filter(v=>v!==$('#rpChar').value);
+  const body={source:$('#rpSrc').value, who:$('#rpWho').value, character:$('#rpChar').value, start:parseFloat($('#rpStart').value)||0,
+    seconds:parseFloat($('#rpSec').value)||null, lock:$('#rpLock').value, others:$('#rpOthers').value, others_as:$('#rpOthers').value==='keep'?as:[], text:$('#rpText').value};
+  b.disabled=true; out.textContent='🔁 Finding the person, making the empty room and the motion clips… this takes a few minutes on the instance.';
+  try{ const {job}=await api(`/p/${P}/replace_person`,{method:'POST',body});
+    for(;;){ await new Promise(r=>setTimeout(r,3000)); const j=await api(`/p/${P}/replace_person/${job}`);
+      if(j.done){ const r=j.result; out.textContent=(r.notes||[]).join(' '); toast(`🔁 Planned shot${r.shots.length>1?'s':''} ${r.shots.map(x=>x.shot).join(', ')}: check them, then generate.`); refresh(false); break; } } }
+  catch(e){ out.textContent=''; toast(plain(e.message),true); }
+  finally{ b.disabled=false; } });
 // 📥 V0.9.115 drop a take's video (or pick it): find the project, shot and take that made it, and go there
 async function restoreFromVideo(file){ if(!file) return; const fd=new FormData(); fd.append('file', file);
   toast('📥 Looking up '+file.name+' …');

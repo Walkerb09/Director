@@ -57,6 +57,22 @@ Then restart ComfyUI. The banner at the top of `/director` checks everything: th
   - In words: "replace Grandpa with Lucia", "Lucia instead of Maya", "without Grandpa". Earlier direction is rewritten for the new cast.
   - Everything is undoable, and earlier shots keep what they used.
 
+## New in V0.9.116
+
+- 🔁 **Replace a person in your video** (its own panel above the storyboard): pick one of your videos, the person (the main
+  person by face, or left / middle / right) and the character who takes their place. The Director plans a run of shots, one
+  per ~3 s of the video (up to ~15 s), each:
+  - with a 🎞 motion clip of ONLY that person, found and followed by face (V0.9.114's fingerprints), cut out on grey with the
+    face covered: H3 copies the movement and timing, never their look;
+  - in the room from your video with the people taken out (with a still camera several frames are combined, so the room
+    behind someone who moves shows through; ordinary image processing, nothing generated);
+  - with the view locked (🔒 same view and still camera, or 📷 same angle) and your character's references.
+- **Other people**: *leave them out* (default), or *keep them in*: everyone moves as in your video, and the people you tick
+  play them (your characters); none ticked: unnamed people (their faces are covered and never copied).
+- A re-performance, not a pixel swap: light and small details will differ. The original sound is not used. Your own videos
+  only (Clean-Chain), and only people who are fine with it. It runs on the instance's CPU and takes a few minutes; the panel
+  waits for it. Its routes live in studio_replace_v09116.py, so studio_routes_v080.py is unchanged.
+
 ## New in V0.9.115
 
 - 📥 **Drop a take's video onto the Director page** (like dragging a video onto ComfyUI): it reads the workflow ComfyUI saved
