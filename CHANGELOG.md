@@ -2,6 +2,18 @@
 
 Newest first. (The same notes are in ComfyUI-DirectorStudio/README.md.)
 
+## New in V0.9.115
+
+- 📥 **Drop a take's video onto the Director page** (like dragging a video onto ComfyUI): it reads the workflow ComfyUI saved
+  inside the file (the name Studio_<project>_S<shot>_T<take> and the seed), or, if that was stripped, the file's fingerprint,
+  and goes to the shot it came from: the card is scrolled to and outlined, and the take's seed is shown. A take from another
+  of your projects offers to open that project. A take whose plan was undone can be **brought back as a new shot exactly as it
+  was** (same references, prompt, settings and seed). A video the Director didn't make is refused (Clean-Chain: no plans
+  rebuilt from outside files). Nothing is kept from the dropped file.
+- 🎲 **Every take shows its seed, and 🎲 Seed + N** makes one more take of that exact plan with its seed + N (the next one up
+  that no take ever had), so you can step through seeds in order. A seed one up is not "closer" to the take; it is the next
+  one. 🎲 Another take still picks a fresh seed, and no seed is ever used twice in a project.
+
 ## New in V0.9.114
 
 - 🧑 **Video references know WHO is who.** Every face in the sampled frames gets a face fingerprint (the SFace model the

@@ -1341,6 +1341,13 @@ function takeRow(s, t, inMovie){
   if(t.look && !t.look.fixed) tags.push(el('span',{class:'warn',title:(t.look.text||'')},'🎨 look jumps'));
   if(t.attached_by_hand) tags.push(el('span',{class:'mute',title:t.match_problem?'its embedded workflow did not match the plan':'verified against the plan'},'✋ added by you'));
   if(t.imported) tags.push(el('span',{class:'mute'},'imported'));
+  { const pl=(s.plans||[]).find(q=>q.take===t.take);          // 🎲 V0.9.115 its seed, and one more take with seed + N
+    if(pl&&pl.seed!=null&&pl.workflow_file){ const n=el('input',{type:'number',min:1,value:1,style:'width:52px;padding:0 4px',title:'how far up from this seed'});
+      tags.push(el('span',{class:'mute',title:'The seed this take was made with'+(pl.seed_step?` (seed + ${pl.seed_step} from take ${pl.variant_of})`:'')+'. 🎲 Seed + makes one more take of this exact plan with this seed + the number (skipping any seed already used). A seed one up is not "closer" to this take; it is simply the next one, so you can step through them in order.'},
+        `seed ${pl.seed}`, ' ', n, el('button',{class:'btn',style:'padding:0 6px',onclick:async(e)=>{ e.target.disabled=true;
+          try{ const r=await api(`/p/${P}/seed_step`,{method:'POST',body:{shot:s.shot,take:t.take,n:Math.max(1,parseInt(n.value)||1)}});
+            toast(`Shot ${s.shot}: take ${r.take} sent with seed ${r.seed}.`+(r.note?' '+r.note:'')); refresh(false); pollProgress&&pollProgress(); }
+          catch(err){ toast(plain(err.message),true); e.target.disabled=false; } }},'🎲 Seed +'))); } }
   const problem=(t.analysis_error==='TAKE_FILE_MISSING'||t.analysis_error==='TAKE_FILE_CHANGED')? (t.analysis_error==='TAKE_FILE_MISSING'? '⚠ video file is missing from ComfyUI/output — left out of the movie until it is back' : '⚠ video file changed after capture — left out of the movie') :
     (t.analysis_error==='BROKEN_TAKE' && t.status!=='REJECTED')? '⚠ H3 sent back a broken video (no usable picture): not used in the movie; reject it and generate again.' :
     (!t.measured && t.status!=='REJECTED')? (t.analysis_error? `⏳ not in the movie yet: measuring failed (${t.analysis_error}); retrying` : '⏳ measuring…') : null;
@@ -1394,7 +1401,7 @@ function drawShots(){ const box=$('#shots'); box.innerHTML='';
           onclick:()=>editShot(s)},'✎ Edit') : null,
         s.plans.some(q=>q.workflow_file)? el('button',{class:'btn',title:'One more take of THIS shot (also inside a scene): same plan, a new seed, so a different video. Nothing else changes.',onclick:async(e)=>{ e.target.disabled=true; try{ const r=await api(`/p/${P}/another_take`,{method:'POST',body:{shot:s.shot}}); toast(`Shot ${s.shot}: take ${r.take} sent with a new seed.`+(r.note?' '+r.note:'')); refresh(false); pollProgress&&pollProgress(); }catch(err){ toast(plain(err.message),true); e.target.disabled=false; } }},'🎲 Another take') : null));
     const caretMark=()=>{ head.querySelector('.caret').textContent = body.hidden? '▸' : '▾'; };
-    const card=el('div',{class:'card shotcard'}, head, el('div',{class:'small mute quote',title:last.text}, '“'+last.text+'”'), body);
+    const card=el('div',{class:'card shotcard','data-shot':String(s.shot)}, head, el('div',{class:'small mute quote',title:last.text}, '“'+last.text+'”'), body);
     body.hidden = ('shot:'+s.shot) in FOLD ? !FOLD['shot:'+s.shot] : (done && s.shot!==newest); caretMark();
     if(last.start_pic && !waiting.some(w=>w.take===last.take)) body.append(el('div',{class:'small mute',style:'display:flex;gap:8px;align-items:center;margin:4px 0'}, el('a',{href:refUrl(last.start_pic),target:'_blank',title:'The frame H3 starts on'}, el('img',{src:refUrl(last.start_pic),alt:'',style:'height:44px;border-radius:4px'})), builtWords(last)));   // V0.9.60
     if(last.pose) body.append(el('div',{class:'small mute'}, `🎭 ${last.pose.who?last.pose.who+' ':''}moves like ${last.pose.label} (${last.pose.strength})`+(last.pose.start?` from ${last.pose.start} s`:'')));
@@ -1671,6 +1678,25 @@ function drawLearned(){ const box=$('#learned'); box.innerHTML=''; if(!DATA) ret
   box.append(el('div',{class:'learned'},left,right)); }
 
 $('#intensity').addEventListener('input',e=>$('#intensityLabel').textContent=INT[e.target.value]);
+// 📥 V0.9.115 drop a take's video (or pick it): find the project, shot and take that made it, and go there
+async function restoreFromVideo(file){ if(!file) return; const fd=new FormData(); fd.append('file', file);
+  toast('📥 Looking up '+file.name+' …');
+  let r; try{ r=await api('/identify_take',{method:'POST',body:fd}); }
+  catch(e){ toast('📥 Could not read that video: '+plain(e.message),true); return; }
+  if(!r.project){ toast(r.named? `📥 That video is named like a Director take (${r.named}) but no project here made it.` :
+    '📥 That video was not made by the Director (no Director workflow or fingerprint matches), so it can\'t be restored here.', true); return; }
+  const go=async()=>{
+    if(r.active){ const card=document.querySelector(`[data-shot="${r.shot}"]`); if(card){ card.scrollIntoView({behavior:'smooth',block:'start'}); card.style.outline='3px solid var(--accent)'; setTimeout(()=>card.style.outline='',2500); }
+      toast(`📥 Shot ${r.shot}, take ${r.take}, seed ${r.seed} (found by ${r.how}). 🎲 Seed + on that take makes the next seed.`); return; }
+    if(confirm(`📥 That is shot ${r.shot}, take ${r.take} (seed ${r.seed}), but its plan was undone. Bring it back as a new shot, exactly as it was?`)){
+      try{ const b=await api(`/p/${P}/bring_back`,{method:'POST',body:{shot:r.shot,take:r.take}}); toast(`📥 Brought back as shot ${b.shot} (same seed). Generate it from its card.`); refresh(false); }
+      catch(e){ toast(plain(e.message),true); } } };
+  if(r.project!==P){ if(!confirm(`📥 That take is from the project "${r.title}". Open it?`)) return;
+    const ps=$('#project'); ps.value=r.project; P=r.project; store.set('director:last_project',P); $('#planOut').innerHTML=''; $('#player').innerHTML=''; RESTORED_FOR=null; await refresh(); setTimeout(go, 400); return; }
+  go(); }
+document.addEventListener('dragover',e=>{ if([...(e.dataTransfer&&e.dataTransfer.items||[])].some(i=>i.kind==='file'&&/^video\//.test(i.type))) e.preventDefault(); });
+document.addEventListener('drop',e=>{ const f=[...(e.dataTransfer&&e.dataTransfer.files||[])].find(f=>/^video\//.test(f.type)||/\.(mp4|mov|webm|mkv)$/i.test(f.name));
+  if(!f||e.target.closest&&e.target.closest('input,[data-dropzone]')) return; e.preventDefault(); restoreFromVideo(f); });
 $('#project').addEventListener('change',e=>{P=e.target.value; store.set('director:last_project',P); $('#planOut').innerHTML=''; $('#player').innerHTML=''; RESTORED_FOR=null; refresh();});
 // Simple / Full view (remembered in this browser). Simple: who, what, emotion, line, generate, takes, movie.
 function setMode(simple){ document.body.classList.toggle('simple', simple); $('#modeBtn').textContent = simple? '◐ Full view' : '◑ Simple view';

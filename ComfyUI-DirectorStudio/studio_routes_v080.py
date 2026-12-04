@@ -1954,6 +1954,50 @@ def register(routes, *, projects_root, comfy_root, input_dir=None, output_dir=No
             return {'shot': sh, 'take': tk, 'prompt_id': s.generate(sh, tk, url=url), 'note': getattr(s, 'last_note', None)}
         return ok(await run(go))
 
+    @routes.post('/director/api/p/{slug}/seed_step')           # 🎲 V0.9.115 one more take: this take's seed + N
+    async def seed_step(request):
+        s = studio(request.match_info['slug']); b = await request.json(); url = f'http://127.0.0.1:{port_fn()}'
+        def go():
+            sh = int(b['shot']); tk = s.seed_step(sh, int(b['take']), int(b.get('n') or 1))
+            p = s.plan_record(s.state(), sh, tk)
+            return {'shot': sh, 'take': tk, 'seed': p.get('seed'), 'prompt_id': s.generate(sh, tk, url=url), 'note': getattr(s, 'last_note', None)}
+        return ok(await run(go))
+
+    @routes.post('/director/api/identify_take')                 # 📥 V0.9.115 drop a take's video: which project, shot and take made it
+    async def identify_take(request):
+        reader = await request.multipart(); tmp = None
+        try:
+            async for part in reader:
+                if part.name != 'file': continue
+                fd, tmp = tempfile.mkstemp(suffix='.mp4'); size = 0
+                with os.fdopen(fd, 'wb') as f:
+                    while True:
+                        chunk = await part.read_chunk(1 << 20)
+                        if not chunk: break
+                        size += len(chunk)
+                        if size > 4 * 1024 ** 3: raise web.HTTPRequestEntityTooLarge(max_size=4 * 1024 ** 3, actual_size=size)
+                        f.write(chunk)
+            if not tmp: raise web.HTTPBadRequest(text='no file')
+            def go():
+                ident = sv.take_identity(tmp)
+                for p in sorted(projects_root.iterdir()) if projects_root.is_dir() else []:
+                    if not ((p / 'studio.sqlite3').is_file() and SLUG.match(p.name)): continue
+                    try:
+                        s = studio(p.name); hit = s.find_take(ident)
+                        if hit: return {**hit, 'project': p.name, 'title': s.state()['project']['title']}
+                    except Exception: continue
+                return {'project': None, 'named': ident.get('prefix'), 'seed': ident.get('seed')}
+            return ok(await run(go))
+        finally:
+            if tmp:
+                try: os.unlink(tmp)
+                except OSError: pass
+
+    @routes.post('/director/api/p/{slug}/bring_back')          # 📥 a take whose plan was undone: planned again as a new shot, exactly
+    async def bring_back(request):
+        s = studio(request.match_info['slug']); b = await request.json()
+        return ok({'shot': await run(s.bring_back, int(b['shot']), int(b['take']))})
+
     @routes.post('/director/api/p/{slug}/opening_frame')       # V0.9.61 🔗 build a carry-on shot's opening frame to look at (sends nothing)
     async def opening_frame(request):
         s = studio(request.match_info['slug']); b = await request.json()

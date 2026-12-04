@@ -131,6 +131,42 @@ def expand_pieces(items, clips=None):
     return out
 
 
+TAKE_NAME = re.compile(r'Studio_(?P<slug>[A-Za-z0-9_-]+?)_S(?P<shot>\d{2,})_T(?P<take>\d{2,})(?P<redraw>_redraw)?')
+
+
+def take_identity(path):
+    """📥 V0.9.115 what a take's video says about itself: ComfyUI's save node puts the whole workflow inside the file (unless
+    ComfyUI runs with --disable-metadata), and a Director take is saved as Studio_<project>_S<shot>_T<take>. Also its
+    fingerprint, for when the workflow was stripped. -> {'sha256', 'prefix'?, 'slug'?, 'shot'?, 'take'?, 'seed'?}."""
+    path = Path(path); out = {'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
+    try:
+        r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format_tags', '-of', 'json', str(path)],
+                           capture_output=True, text=True, timeout=60)
+        tags = (json.loads(r.stdout or '{}').get('format') or {}).get('tags') or {}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        tags = {}
+    graph = None
+    for k, v in tags.items():
+        if k.lower() == 'prompt':
+            try: graph = json.loads(v)
+            except ValueError: pass
+    name = None
+    if isinstance(graph, dict):
+        for node in graph.values():
+            ins = (node or {}).get('inputs') or {}
+            fp = ins.get('filename_prefix')
+            if isinstance(fp, str) and TAKE_NAME.search(fp): name = TAKE_NAME.search(fp)
+            for sk in ('noise_seed', 'seed'):
+                if isinstance(ins.get(sk), int): out['seed'] = ins[sk]
+    if name is None:
+        for v in list(tags.values()) + [path.name]:
+            m = TAKE_NAME.search(str(v))
+            if m: name = m; break
+    if name and not name.group('redraw'):
+        out.update({'prefix': name.group(0), 'slug': name.group('slug'), 'shot': int(name.group('shot')), 'take': int(name.group('take'))})
+    return out
+
+
 class Studio:
     def __init__(self, root, comfy_root, *, input_dir=None, output_dir=None):
         self.root = Path(root); self.comfy = Path(comfy_root)
@@ -4021,15 +4057,22 @@ class Studio:
         if not base: raise StudioError('IMPORTED_TAKE_HAS_NO_WORKFLOW_PLAN_A_RETAKE_OR_NEW_SHOT')
         return self.more_takes(shot, base['take'], 2)[0]
 
-    def more_takes(self, shot, take, n):
-        """n-1 more takes of the same plan with different seeds (same refs, prompt, LoRAs). Returns their take numbers."""
+    def more_takes(self, shot, take, n, seed_step=None):
+        """n-1 more takes of the same plan with different seeds (same refs, prompt, LoRAs). Returns their take numbers.
+        🎲 V0.9.115 seed_step=N: the seed is THIS take's seed + N (the next one up that no take ever had)."""
         if not 2 <= n <= 4: raise StudioError('TAKES_2_TO_4')
         out = []
         for k in range(n - 1):
             st = self.state(); p = self.plan_record(st, shot, take)
             if not p.get('workflow_file'): raise StudioError('IMPORTED_TAKE_HAS_NO_WORKFLOW_PLAN_A_RETAKE_OR_NEW_SHOT')
             t2 = len(st['shots'][shot]['plans']) + 1
-            seed = self._fresh_seed(st, {'p': st['project']['slug'], 'shot': shot, 'take': t2, 'prompt': p['prompt'], 'variant_of': take})
+            if seed_step:
+                used = {e['payload'].get('seed') for e in st['events'] if e['kind'] == 'SHOT_PLANNED'}
+                seed = int(p.get('seed') or 0) + int(seed_step)
+                while seed in used: seed += 1
+                seed %= 2 ** 53
+            else:
+                seed = self._fresh_seed(st, {'p': st['project']['slug'], 'shot': shot, 'take': t2, 'prompt': p['prompt'], 'variant_of': take})
             prefix = f"Studio_{st['project']['slug']}_S{shot:02d}_T{t2:02d}"
             g = build_graph([st['refs'][r]['input_name'] for r in p['refs']], p['prompt'], seed, prefix,
                             video_names=[st['refs'][r]['input_name'] for r in p.get('videos', [])],
@@ -4038,10 +4081,66 @@ class Studio:
                             loras=[(l['name'], l['strength']) for l in p.get('loras', [])], length=int(p.get('frames', 124)), **(p.get('sampling') or {}))
             text_wf = json.dumps(g, indent=2, ensure_ascii=False) + '\n'
             (self.root / 'plans' / f'{prefix}.json').write_text(text_wf)
-            q = {**{k2: v for k2, v in p.items() if k2 != 'seq'}, 'take': t2, 'mode': 'variant', 'variant_of': take, 'seed': seed, 'prefix': prefix,
+            q = {**{k2: v for k2, v in p.items() if k2 not in ('seq', 'restored_from')}, 'take': t2, 'mode': 'variant', 'variant_of': take, 'seed': seed, 'prefix': prefix,
+                 **({'seed_step': int(seed_step)} if seed_step else {}),
                  'workflow_file': f'{prefix}.json', 'workflow_sha256': hashlib.sha256(text_wf.encode()).hexdigest()}
             self._append('SHOT_PLANNED', q); out.append(t2)
         return out
+
+    def seed_step(self, shot, take, n=1):
+        """🎲 V0.9.115 one more take of this take's plan with its seed + n (skipping any seed a take already had). Returns the take."""
+        n = int(n)
+        if not 1 <= n <= 1_000_000: raise StudioError('SEED_STEP_1_TO_1000000')
+        return self.more_takes(int(shot), int(take), 2, seed_step=n)[0]
+
+    # -- 📥 V0.9.115 a take's video file -> the plan that made it ----------------------------------------------------------------
+    def find_take(self, ident):
+        """ident from take_identity(). -> {'shot','take','seed','status','active','how'} if this project made that video, else None.
+        By the name ComfyUI saved it under (its own workflow, inside the file), else by the file's fingerprint."""
+        st = self.state(); slug = st['project']['slug']
+        undone = {e['payload']['target'] for e in st['events'] if e['kind'] == 'UNDONE'}
+        plans = [(e['seq'], e['payload']) for e in st['events'] if e['kind'] == 'SHOT_PLANNED']
+        hit, how = None, None
+        if ident.get('slug') == slug and ident.get('shot'):
+            hit = next(((sq, q) for sq, q in plans if q['shot'] == ident['shot'] and q['take'] == ident['take']
+                        and str(q.get('prefix', '')).split('/')[-1] == ident['prefix']), None)
+            how = 'the workflow saved inside the video'
+        if hit is None and ident.get('sha256'):
+            cap = next((e['payload'] for e in st['events'] if e['kind'] in ('TAKE_CAPTURED', 'TAKE_RECAPTURED')
+                        and e['payload'].get('sha256') == ident['sha256']), None)
+            if cap:
+                hit = next(((sq, q) for sq, q in reversed(plans) if q['shot'] == cap['shot'] and q['take'] == cap['take']), None)
+                how = "the video's fingerprint"
+        if hit is None: return None
+        sq, q = hit; sh = st['shots'].get(q['shot']) or {'plans': [], 'takes': []}
+        active = sq not in undone and any(x['take'] == q['take'] for x in sh['plans'])
+        tk = next((x for x in sh['takes'] if x['take'] == q['take']), None)
+        return {'shot': q['shot'], 'take': q['take'], 'seed': q.get('seed'), 'active': active, 'how': how,
+                'status': (tk or {}).get('status') if active else 'not in the project any more (undone)'}
+
+    def bring_back(self, shot, take):
+        """📥 V0.9.115 a take whose plan was undone: planned again as a NEW shot, exactly as it was (same references, prompt,
+        settings and seed). Returns the new shot number."""
+        st = self.state()
+        q = next((e['payload'] for e in reversed(st['events']) if e['kind'] == 'SHOT_PLANNED' and e['payload']['shot'] == int(shot)
+                  and e['payload']['take'] == int(take)), None)
+        if not q or not q.get('workflow_file'): raise StudioError('NO_PLAN_FOR_THAT_TAKE')
+        missing = [r for r in q['refs'] + q.get('videos', []) + q.get('audios', []) if r not in st['refs']
+                   or not (self.input_dir / st['refs'][r]['input_name']).is_file()]
+        if missing: raise StudioError(f'ITS_REFERENCES_ARE_GONE: {len(missing)} of them; plan the shot again instead')
+        new = max(st['shots'], default=0) + 1
+        prefix = f"Studio_{st['project']['slug']}_S{new:02d}_T01"
+        g = build_graph([st['refs'][r]['input_name'] for r in q['refs']], q['prompt'], q['seed'], prefix,
+                        video_names=[st['refs'][r]['input_name'] for r in q.get('videos', [])],
+                        video_audio=bool(q.get('videos')) and bool(st['settings'].get('voice_refs')) and not q.get('audios'),
+                        audio_names=[st['refs'][r]['input_name'] for r in q.get('audios', [])], anchor_names=self._anchor_names(st, q), pose=q.get('pose'),
+                        loras=[(l['name'], l['strength']) for l in q.get('loras', [])], length=int(q.get('frames', 124)), **(q.get('sampling') or {}))
+        text_wf = json.dumps(g, indent=2, ensure_ascii=False) + '\n'
+        (self.root / 'plans' / f'{prefix}.json').write_text(text_wf)
+        self._append('SHOT_PLANNED', {**{k: v for k, v in q.items() if k not in ('seq', 'variant_of', 'seed_step')}, 'shot': new, 'take': 1,
+                                      'mode': 'restored', 'restored_from': [int(shot), int(take)], 'prefix': prefix,
+                                      'workflow_file': f'{prefix}.json', 'workflow_sha256': hashlib.sha256(text_wf.encode()).hexdigest()})
+        return new
 
     AB_SETTINGS = {'fit_pictures': (True, False), 'fix_sides': (True, False), 'entrances': (True, False), 'relational_layout': (True, False), 'best_refs': (True, False), 'match_refs': (True, False), 'enhance': (True, False), 'ref_numbering': (True, False), 'max_refs': (9, 6), 'video_refs': ('auto', 'off'), 'clean_refs': ('auto', 'always'),
                    'gen_length': (124, 107), 'prompt_format': ('official', 'classic'), 'motion': ('lively', 'natural'), 'look': ('real_life', 'cinematic'), 'faithful': (True, False), 'loras': ('on', 'off'),
@@ -6519,7 +6618,7 @@ class Studio:
                 'locations': [{'id': l['id'], 'name': l['name'], 'description': l.get('description', ''), 'retired': bool(l.get('retired')),
                                'refs': [{'id': r, 'kind': st['refs'][r]['kind'], 'input_name': st['refs'][r]['input_name'], 'matched': bool(st['refs'][r].get('matched_from'))} for r in l['refs']]}
                               for l in st['locations'].values()],
-                'shots': [{'shot': n, 'plans': [{k: p.get(k) for k in ('take', 'text', 'understood_as', 'cast', 'workflow_file', 'prefix', 'assumptions', 'missing_refs_for', 'start_frame', 'film', 'start_pic', 'carry_frame', 'film_join', 'frame_ok', 'built_for')} | ({'pose': {**{k: p['pose'][k] for k in ('label', 'strength', 'start', 'source')}, 'who': (st['characters'].get(p['pose'].get('who')) or {}).get('name')}} if p.get('pose') else {}) | ({'positions': p['spec']['positions']} if isinstance((p.get('spec') or {}).get('positions'), dict) else {}) | ({'motion_clip': {k: p['motion_clip'].get(k) for k in ('label', 'start', 'who', 'faces_covered', 'source', 'face')}} if p.get('motion_clip') else {})
+                'shots': [{'shot': n, 'plans': [{k: p.get(k) for k in ('take', 'text', 'understood_as', 'cast', 'workflow_file', 'prefix', 'assumptions', 'missing_refs_for', 'start_frame', 'film', 'start_pic', 'carry_frame', 'film_join', 'frame_ok', 'built_for', 'seed', 'seed_step', 'variant_of', 'restored_from')} | ({'pose': {**{k: p['pose'][k] for k in ('label', 'strength', 'start', 'source')}, 'who': (st['characters'].get(p['pose'].get('who')) or {}).get('name')}} if p.get('pose') else {}) | ({'positions': p['spec']['positions']} if isinstance((p.get('spec') or {}).get('positions'), dict) else {}) | ({'motion_clip': {k: p['motion_clip'].get(k) for k in ('label', 'start', 'who', 'faces_covered', 'source', 'face')}} if p.get('motion_clip') else {})
                                                      | {'background': p.get('background'), 'end_frame': p.get('end_frame'), 'hide_faces': (p.get('spec') or {}).get('hide_faces') or []}   for p in s['plans']],   # ✎ V0.9.79 Edit brings them back; 📍 V0.9.56 ✎ Edit brings your dots back
                            'source': bool(s.get('source')),
                            'takes': [{k: t.get(k) for k in ('take', 'file', 'status', 'note', 'frames', 'analysis_error', 'imported', 'source', 'remember', 'attached_by_hand', 'match_problem', 'check')} |
